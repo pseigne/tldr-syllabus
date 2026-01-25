@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Syllabus TL;DR</title>
+    <link rel="stylesheet" href="styles.css">
+
+
+</head>
+
+<body>
+
+    <script>
+        async function uploadFile() {
+            const input = document.getElementById('syllabus-upload');
+            const file = input.files[0];
+
+            if (!file) {
+                alert('Please select a file');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+
+                const response = await fetch('https://tldr-syllabus-backend.onrender.com/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+                console.log('Analysis result:', result);
+
+                displayData(result);
+
+
+            } catch (error) {
+                console.error('Upload error:', error);
+            }
+        }
+    </script>
+
+    <div class="setup">
+        <div id="upload-box">
+            <h1>Upload</h1>
+        </div>
+        <div id="input-box">
+            <input type="file" id="syllabus-upload" name="syllabus-upload" accept=".pdf">
+            <button class="drawn-btn" onclick="uploadFile()">Analyze Syllabus</button>
+        </div>
+    </div>
+
+
+
+
+    <script src="engine.js"></script>
+
+    <div class="notebook-grid">
+
+        <div class="header">
+            <span id="className">Math 320 - Linear Algebra</span>
+        </div>
+
+        <div class="label-cell">
+            teacher :
+        </div>
+        <div class="content-cell">
+            <div id="professors">
+                <div class="teacher-info">
+                    <p>Prof. James Smith</p>
+                    <p><a href="https://www.ratemyprofessors.com" target="_blank">See Rate My Prof</a></p>
+                    <p>contact: j.smith@wisc.edu</p>
+                    <p>Office: Van Vleck 419</p>
+                    <p>Office Hours: </p>
+                </div>
+            </div>
+            <button class="drawn-btn" onclick="openTAsModal()">See TAs</button>
+        </div>
+
+        <div class="label-cell">
+            Class Time:
+        </div>
+        <div class="content-cell" id="classTime">
+            <div class="schedule-layout">
+                <span>Lecture 1 :</span>
+                <div class="time-table">
+                    <span>Monday</span> <span>11:00-11:50</span>
+                    <span>Wednesday</span> <span>11:00-11:50</span>
+                    <span>Friday</span> <span>11:00-11:50</span>
+                </div>
+            </div>
+            <div style="margin-top: 10px;">
+                <span style="font-size: 1.2rem;">Location: Science Hall 101</span>
+            </div>
+            <button class="drawn-btn btn-float-right" onclick="alert('Calendar integration coming soon!')">Add to
+                calendar</button>
+        </div>
+
+
+        <div class="label-cell">
+            Important Dates:
+        </div>
+        <div class="content-cell">
+
+            <div class="important-dates-layout" id="importantDates">
+                <div class="date-item">
+                    <span>Midterm Exam: Feb 28, 2026</span>
+                    <button class="drawn-btn" onclick="alert('Added to calendar!')">Add</button>
+                </div>
+                <div class="date-item">
+                    <span>Final Project Due: Apr 15, 2026</span>
+                    <button class="drawn-btn" onclick="alert('Added to calendar!')">Add</button>
+                </div>
+                <div class="date-item">
+                    <span>Final Exam: May 10, 2026</span>
+                    <button class="drawn-btn" onclick="alert('Added to calendar!')">Add</button>
+                </div>
+            </div>
+
+
+        </div>
+
+
+        <div class="label-cell">
+            Grading:
+        </div>
+        <div class="content-cell ">
+            <div style="margin-bottom: 20px;">
+                <span style="font-weight: bold; margin-bottom: 10px; display: block;">Grade Breakdown:</span>
+                <div class="grade-layout" id="gradeMakeup">
+                    <div class="grade-item">
+                        <span>Homework:</span>
+                        <span>25%</span>
+                    </div>
+                    <div class="grade-item">
+                        <span>Quizzes:</span>
+                        <span>15%</span>
+                    </div>
+                    <div class="grade-item">
+                        <span>Midterm:</span>
+                        <span>25%</span>
+                    </div>
+                    <div class="grade-item">
+                        <span>Final Project:</span>
+                        <span>15%</span>
+                    </div>
+                    <div class="grade-item">
+                        <span>Final Exam:</span>
+                        <span>20%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grade-cutoffs">
+                <span style="font-weight: bold; margin-bottom: 10px; display: block;">Grading Scale:</span>
+                <div class="grade-layout" id="gradeCutoffs">
+                    <div class="grade-item">
+                        <span>A:</span>
+                        <span>90-100</span>
+                    </div>
+                    <div class="grade-item">
+                        <span>B:</span>
+                        <span>80-89</span>
+                    </div>
+                    <div class="grade-item">
+                        <span>C:</span>
+                        <span>70-79</span>
+                    </div>
+                    <div class="grade-item">
+                        <span>D:</span>
+                        <span>60-69</span>
+                    </div>
+                    <div class="grade-item">
+                        <span>F:</span>
+                        <span>Below 60</span>
+                    </div>
+                </div>
+            </div>
+            <button class="drawn-btn btn-float-right" onclick="openGradeCalculator()">Open Grade Calculator</button>
+
+        </div>
+
+
+
+
+        <div class="label-cell last-row">
+            Weekly Schedule:
+        </div>
+        <div class="content-cell last-row">
+
+            <table class="schedule-table" id="weeklySchedule">
+                <thead>
+                    <tr>
+                        <th>Monday</th>
+                        <th>Tuesday</th>
+                        <th>Wednesday</th>
+                        <th>Thursday</th>
+                        <th>Friday</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Lecture</td>
+
+                    </tr>
+                    <tr>
+                        <td>Homework Due</td>
+                    </tr>
+                    <tr>
+
+                    </tr>
+                </tbody>
+            </table>
+
+        </div>
+
+
+    </div>
+
+    <!-- TAs Modal -->
+    <div id="tasModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeTAsModal()">&times;</span>
+            <h2>Teaching Assistants</h2>
+            <p><strong>TA 1:</strong> Emma Johnson - e.johnson@wisc.edu</p>
+            <p><strong>TA 2:</strong> Marcus Lee - m.lee@wisc.edu</p>
+            <p><strong>TA 3:</strong> Sofia Rodriguez - s.rodriguez@wisc.edu</p>
+            <p style="margin-top: 20px; font-size: 1.2rem;"><strong>Office Hours:</strong></p>
+            <ul>
+                <li>Emma: Tuesday 2-4 PM (Van Vleck 213)</li>
+                <li>Marcus: Wednesday 3-5 PM (Van Vleck 214)</li>
+                <li>Sofia: Thursday 1-3 PM (Van Vleck 215)</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Grade Calculator Modal -->
+    <div id="calculatorModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeGradeCalculator()">&times;</span>
+            <h2>Grade Calculator</h2>
+            <div style="margin: 20px 0;">
+                <label>Homework (%): <input type="number" id="hwGrade" min="0" max="100"
+                        style="font-size: 1.2rem; padding: 5px; width: 60px;"></label><br><br>
+                <label>Quizzes (%): <input type="number" id="quizGrade" min="0" max="100"
+                        style="font-size: 1.2rem; padding: 5px; width: 60px;"></label><br><br>
+                <label>Midterm (%): <input type="number" id="midtermGrade" min="0" max="100"
+                        style="font-size: 1.2rem; padding: 5px; width: 60px;"></label><br><br>
+                <label>Final Project (%): <input type="number" id="projectGrade" min="0" max="100"
+                        style="font-size: 1.2rem; padding: 5px; width: 60px;"></label><br><br>
+                <label>Final Exam (%): <input type="number" id="finalGrade" min="0" max="100"
+                        style="font-size: 1.2rem; padding: 5px; width: 60px;"></label><br><br>
+            </div>
+            <button class="drawn-btn" onclick="calculateGrade()">Calculate</button>
+            <p id="gradeResult" style="margin-top: 20px; font-size: 1.5rem; font-weight: bold;"></p>
+        </div>
+    </div>
+
+
+    <script>
+
+        function openTAsModal() {
+            document.getElementById("tasModal").style.display = "block";
+        }
+
+        function closeTAsModal() {
+            document.getElementById("tasModal").style.display = "none";
+        }
+
+        function openGradeCalculator() {
+            document.getElementById("calculatorModal").style.display = "block";
+        }
+
+        function closeGradeCalculator() {
+            document.getElementById("calculatorModal").style.display = "none";
+        }
+
+        function calculateGrade() {
+            const hw = parseFloat(document.getElementById("hwGrade").value) || 0;
+            const quiz = parseFloat(document.getElementById("quizGrade").value) || 0;
+            const midterm = parseFloat(document.getElementById("midtermGrade").value) || 0;
+            const project = parseFloat(document.getElementById("projectGrade").value) || 0;
+            const final = parseFloat(document.getElementById("finalGrade").value) || 0;
+
+            const total = (hw * 0.25) + (quiz * 0.15) + (midterm * 0.25) + (project * 0.15) + (final * 0.20);
+
+            let letterGrade = '';
+            if (total >= 90) letterGrade = 'A';
+            else if (total >= 80) letterGrade = 'B';
+            else if (total >= 70) letterGrade = 'C';
+            else if (total >= 60) letterGrade = 'D';
+            else letterGrade = 'F';
+
+            document.getElementById("gradeResult").textContent = `Your Current Grade: ${total.toFixed(2)}% (${letterGrade})`;
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function (event) {
+            const tasModal = document.getElementById("tasModal");
+            const calcModal = document.getElementById("calculatorModal");
+            if (event.target == tasModal) {
+                tasModal.style.display = "none";
+            }
+            if (event.target == calcModal) {
+                calcModal.style.display = "none";
+            }
+        }
+
+
+
+
+
+
+
+    </script>
+
+</body>
+
+</html>

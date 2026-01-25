@@ -1,0 +1,223 @@
+        /* 1. Import a handwritten font to match the image */
+        @import url('https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap');
+
+        :root {
+            --border-color: #1a1a1a;
+            --paper-bg: #fdfdfd;
+            --dot-color: #d1d1d1;
+            --highlight-blue: #3b82f6;
+        }
+
+        body {
+            font-family: 'Patrick Hand', cursive;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            padding: 40px;
+            background-color: #eee;
+        }
+
+        .setup {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding:20px;
+
+        }
+
+
+
+        /* 2. Main Container: The "Paper" */
+        .notebook-grid {
+            display: grid;
+            /* Two columns: Label (narrow) | Content (wide) */
+            grid-template-columns: 140px 1fr;
+            width: 100%;
+            max-width: 900px;
+            border: 3px solid var(--border-color);
+            background-color: var(--paper-bg);
+
+            /* The Dotted Grid Pattern */
+            background-image: radial-gradient(var(--dot-color) 2px, transparent 2px);
+            background-size: 30px 30px;
+
+            font-size: 1.5rem;
+            color: var(--border-color);
+            box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        /* 3. The Header (Math 320) */
+        .header {
+            grid-column: 1 / -1;
+            /* Spans across both columns */
+            font-size: 2.5rem;
+            padding: 20px;
+            border-bottom: 3px solid var(--border-color);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            /* Slight rotation for handwritten feel */
+            transform: rotate(-0.5deg);
+        }
+
+        /* 4. Grid Cells & Borders */
+        .label-cell {
+            padding: 20px;
+            border-right: 3px solid var(--border-color);
+            border-bottom: 3px solid var(--border-color);
+            display: flex;
+            align-items: flex-start;
+            font-weight: bold;
+        }
+
+        .content-cell {
+            padding: 20px;
+            border-bottom: 3px solid var(--border-color);
+            position: relative;
+            /* For positioning buttons absolutely if needed */
+        }
+
+        /* Remove bottom border for the last row to avoid double borders */
+        .last-row {
+            border-bottom: none;
+        }
+
+        /* 5. Specific Content Layouts */
+        .teacher-info p {
+            margin: 5px 0;
+        }
+
+        .schedule-layout {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+        }
+
+        .time-table {
+            display: grid;
+            grid-template-columns: auto auto;
+            /* Day | Time */
+            gap: 5px 20px;
+        }
+
+        .grade-layout {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            align-items: flex-start;
+        }
+
+        .important-dates-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .date-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.4);
+        }
+
+        .modal-content {
+            background-color: var(--paper-bg);
+            margin: 10% auto;
+            padding: 20px;
+            border: 3px solid var(--border-color);
+            width: 80%;
+            max-width: 500px;
+            border-radius: 10px;
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close:hover {
+            color: black;
+        }
+
+        .schedule-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .schedule-table th,
+        .schedule-table td {
+            border: 2px solid var(--border-color);
+            padding: 10px;
+            text-align: center;
+        }
+
+        .schedule-table th {
+            background-color: #e8f4f8;
+            font-weight: bold;
+        }
+
+        /* 6. The "Drawn" Buttons */
+        .drawn-btn {
+            background-color: var(--highlight-blue);
+            border: 3px solid var(--border-color);
+            color: black;
+            padding: 5px 15px;
+            font-family: inherit;
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: inline-block;
+            margin-top: 10px;
+            text-decoration: none;
+
+            /* Irregular border radius for hand-drawn look */
+            border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+            box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.2);
+            transition: transform 0.1s;
+        }
+
+        .drawn-btn:hover {
+            transform: scale(1.05) rotate(-1deg);
+        }
+
+        /* Specific Button Positioning */
+        .btn-float-right {
+            float: right;
+            margin-top: -10px;
+        }
+
+        .grade-item {
+            display: flex;
+            justify-content: space-between;
+            min-width: 150px;
+            gap: 20px;
+        }
+
+        a {
+            color: var(--highlight-blue);
+            text-decoration: underline;
+        }
+
+        a:hover {
+            color: #1e40af;
+        }
+
+        #professors {
+            display: flex;
+
+            justify-content: space-between;
+        }
