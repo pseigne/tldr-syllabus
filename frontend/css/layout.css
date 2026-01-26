@@ -1,0 +1,18 @@
+/* Primary Container */
+.main-container {
+    display: flex;
+    flex-direction: column;
+    /* Two columns: Label (narrow) | Content (wide) */
+
+    width: 100%;
+    max-width: 95%;
+    /* background-color: var(--paper-bg); */
+
+    /* The Dotted Grid Pattern */
+    /* background-image: radial-gradient(var(--dot-color) 2px, transparent 2px); */
+    /* background-size: 30px 30px; */
+
+    font-size: 1.5rem;
+    color: var(--border-color);
+    /* box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.1); */
+}

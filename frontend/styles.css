@@ -1,5 +1,10 @@
         /* 1. Import a handwritten font to match the image */
         @import url('https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap');
+        @import url(./css/cards.css);
+        @import url(./css/components.css);
+        @import url(./css/variables.css);
+        @import url(./css/layout.css);
+
 
         :root {
             --border-color: #1a1a1a;
@@ -23,59 +28,42 @@
             flex-direction: column;
             justify-content: center;
             align-items: center;
-            padding:20px;
+            padding: 20px;
 
         }
 
 
-
-        /* 2. Main Container: The "Paper" */
-        .notebook-grid {
-            display: grid;
-            /* Two columns: Label (narrow) | Content (wide) */
-            grid-template-columns: 140px 1fr;
-            width: 100%;
-            max-width: 900px;
-            border: 3px solid var(--border-color);
-            background-color: var(--paper-bg);
-
-            /* The Dotted Grid Pattern */
-            background-image: radial-gradient(var(--dot-color) 2px, transparent 2px);
-            background-size: 30px 30px;
-
-            font-size: 1.5rem;
-            color: var(--border-color);
-            box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.1);
-        }
-
-        /* 3. The Header (Math 320) */
+        /* Class Name */
         .header {
-            grid-column: 1 / -1;
             /* Spans across both columns */
             font-size: 2.5rem;
             padding: 20px;
-            border-bottom: 3px solid var(--border-color);
+            /* border-bottom: 3px solid var(--border-color); */
             text-transform: uppercase;
             letter-spacing: 1px;
             /* Slight rotation for handwritten feel */
             transform: rotate(-0.5deg);
         }
 
-        /* 4. Grid Cells & Borders */
+        /* 4. Cell Title */
         .label-cell {
-            padding: 20px;
-            border-right: 3px solid var(--border-color);
-            border-bottom: 3px solid var(--border-color);
             display: flex;
             align-items: flex-start;
             font-weight: bold;
+            font-size: larger;
         }
 
+        /* Cell that contains the stuff */
         .content-cell {
+            margin-top: var(--gap/2);
+            margin-bottom: var(--gap);
             padding: 20px;
-            border-bottom: 3px solid var(--border-color);
-            position: relative;
-            /* For positioning buttons absolutely if needed */
+            /* border-bottom: 3px solid var(--border-color); */
+            background-color: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+            transition: transform 0.2s, box-shadow 0.2s;
         }
 
         /* Remove bottom border for the last row to avoid double borders */
@@ -218,6 +206,6 @@
 
         #professors {
             display: flex;
-
+            flex-direction: column;
             justify-content: space-between;
         }

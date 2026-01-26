@@ -12,38 +12,9 @@
 
 <body>
 
-    <script>
-        async function uploadFile() {
-            const input = document.getElementById('syllabus-upload');
-            const file = input.files[0];
+    <script src="js/engine.js"></script>
 
-            if (!file) {
-                alert('Please select a file');
-                return;
-            }
-
-            const formData = new FormData();
-            formData.append('file', file);
-
-            try {
-
-                const response = await fetch('https://tldr-syllabus-backend.onrender.com/upload', {
-                    method: 'POST',
-                    body: formData
-                });
-
-                const result = await response.json();
-                console.log('Analysis result:', result);
-
-                displayData(result);
-
-
-            } catch (error) {
-                console.error('Upload error:', error);
-            }
-        }
-    </script>
-
+    <!-- UPLOAD BOX  -->
     <div class="setup">
         <div id="upload-box">
             <h1>Upload</h1>
@@ -51,24 +22,30 @@
         <div id="input-box">
             <input type="file" id="syllabus-upload" name="syllabus-upload" accept=".pdf">
             <button class="drawn-btn" onclick="uploadFile()">Analyze Syllabus</button>
+            <button class="drawn-btn" onclick="loadTestData()" style="margin-left: 10px;">Load Example</button>
         </div>
     </div>
 
-
-
-
     <script src="engine.js"></script>
 
-    <div class="notebook-grid">
 
-        <div class="header">
-            <span id="className">Math 320 - Linear Algebra</span>
-        </div>
 
-        <div class="label-cell">
-            teacher :
-        </div>
+
+
+    <div class="main-container">
+
         <div class="content-cell">
+
+            <div class="header">
+                <span id="className">Math 320 - Linear Algebra</span>
+            </div>
+        </div>
+
+
+        <div class="content-cell">
+            <div id="teacher-title" class="label-cell">
+                Teacher:
+            </div>
             <div id="professors">
                 <div class="teacher-info">
                     <p>Prof. James Smith</p>
@@ -81,30 +58,32 @@
             <button class="drawn-btn" onclick="openTAsModal()">See TAs</button>
         </div>
 
-        <div class="label-cell">
-            Class Time:
-        </div>
-        <div class="content-cell" id="classTime">
-            <div class="schedule-layout">
-                <span>Lecture 1 :</span>
-                <div class="time-table">
-                    <span>Monday</span> <span>11:00-11:50</span>
-                    <span>Wednesday</span> <span>11:00-11:50</span>
-                    <span>Friday</span> <span>11:00-11:50</span>
-                </div>
-            </div>
-            <div style="margin-top: 10px;">
-                <span style="font-size: 1.2rem;">Location: Science Hall 101</span>
-            </div>
-            <button class="drawn-btn btn-float-right" onclick="alert('Calendar integration coming soon!')">Add to
-                calendar</button>
-        </div>
-
-
-        <div class="label-cell">
-            Important Dates:
-        </div>
         <div class="content-cell">
+            <div class="label-cell">
+                Class Time:
+            </div>
+            <div id="classTime">
+                <div class="schedule-layout">
+                    <span>Lecture 1 :</span>
+                    <div class="time-table">
+                        <span>Monday</span> <span>11:00-11:50</span>
+                        <span>Wednesday</span> <span>11:00-11:50</span>
+                        <span>Friday</span> <span>11:00-11:50</span>
+                    </div>
+                </div>
+                <div style="margin-top: 10px;">
+                    <span style="font-size: 1.2rem;">Location: Science Hall 101</span>
+                </div>
+                <button class="drawn-btn btn-float-right" onclick="alert('Calendar integration coming soon!')">Add to
+                    calendar</button>
+            </div>
+        </div>
+
+
+        <div class="content-cell">
+            <div class="label-cell">
+                Important Dates:
+            </div>
 
             <div class="important-dates-layout" id="importantDates">
                 <div class="date-item">
@@ -121,14 +100,14 @@
                 </div>
             </div>
 
-
         </div>
 
 
-        <div class="label-cell">
-            Grading:
-        </div>
-        <div class="content-cell ">
+
+        <div class="content-cell">
+            <div class="label-cell">
+                Grading:
+            </div>
             <div style="margin-bottom: 20px;">
                 <span style="font-weight: bold; margin-bottom: 10px; display: block;">Grade Breakdown:</span>
                 <div class="grade-layout" id="gradeMakeup">
@@ -187,10 +166,11 @@
 
 
 
-        <div class="label-cell last-row">
-            Weekly Schedule:
-        </div>
+
         <div class="content-cell last-row">
+            <div class="label-cell">
+                Weekly Schedule:
+            </div>
 
             <table class="schedule-table" id="weeklySchedule">
                 <thead>
@@ -217,8 +197,10 @@
             </table>
 
         </div>
+    </div>
 
-
+    </div>
+    </div>
     </div>
 
     <!-- TAs Modal -->
