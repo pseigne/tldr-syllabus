@@ -33,7 +33,7 @@ jobs:
         run: |
           jq -n --arg commit "$SOURCE_SHA" '{commit: $commit}' > dist/version.json
           mkdir -p portfolio/website/public/syllabus-analyzer
-          rsync -a --delete dist/ portfolio/website/public/syllabus-analyzer/
+          rsync -ac --delete dist/ portfolio/website/public/syllabus-analyzer/
           cd portfolio
           git config user.name 'Portfolio Deploy'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
