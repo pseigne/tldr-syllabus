@@ -1,3 +1,4 @@
+import { saveSyllabi } from './functions/saveSyllabi';
 import React, { useState } from 'react';
 import { Button } from 'react-bootstrap';
 import { useSyllabi } from './context/AllSyllabiContext';
@@ -18,14 +19,14 @@ export default function Welcome() {
     const handleSyllabusAdded = (data) => {
         const updatedSyllabi = [...allSyllabi, data];
         setAllSyllabi(updatedSyllabi);
-        localStorage.setItem('syllabus:allSyllabi', JSON.stringify(updatedSyllabi));
+        saveSyllabi(updatedSyllabi);
         changeSyllabus(updatedSyllabi.length - 1);
     };
 
     const handleTryDemos = () => {
         const demos = [testData, testData2, testData3];
         setAllSyllabi(demos);
-        localStorage.setItem('syllabus:allSyllabi', JSON.stringify(demos));
+        saveSyllabi(demos);
         changeSyllabus(0);
     };
 

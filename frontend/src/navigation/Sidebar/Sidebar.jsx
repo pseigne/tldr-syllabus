@@ -1,3 +1,4 @@
+import { saveSyllabi } from '../../functions/saveSyllabi';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Navbar, Button } from 'react-bootstrap';
@@ -25,7 +26,7 @@ export default function Sidebar() {
     const handleSyllabusAdded = (data) => {
         const updatedSyllabi = [...allSyllabi, data];
         setAllSyllabi(updatedSyllabi);
-        localStorage.setItem('syllabus:allSyllabi', JSON.stringify(updatedSyllabi));
+        saveSyllabi(updatedSyllabi);
         changeSyllabus(updatedSyllabi.length - 1);
     };
 
@@ -41,7 +42,7 @@ export default function Sidebar() {
 
         const updatedSyllabi = allSyllabi.filter((_, index) => index !== indexToRemove);
         setAllSyllabi(updatedSyllabi);
-        localStorage.setItem('syllabus:allSyllabi', JSON.stringify(updatedSyllabi));
+        saveSyllabi(updatedSyllabi);
         let nextIndex = currentIndex;
 
         if (updatedSyllabi.length === 0) {
