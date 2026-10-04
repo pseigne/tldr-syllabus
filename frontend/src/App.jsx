@@ -19,7 +19,7 @@ export default function App() {
 
   // Store all loaded syllabi 
   const [allSyllabi, setAllSyllabi] = useState(() => {
-    const storedSyllabi = localStorage.getItem('allSyllabi');
+    const storedSyllabi = localStorage.getItem('syllabus:allSyllabi');
 
     if (storedSyllabi) {
       try {
@@ -31,7 +31,7 @@ export default function App() {
 
     return [];
   });
-  const [, setCurrentSyllabusIndex] = useState(() => Number(localStorage.getItem('currentSyllabusIndex')) || 0)
+  const [, setCurrentSyllabusIndex] = useState(() => Number(localStorage.getItem('syllabus:currentSyllabusIndex')) || 0)
 
   const hasSyllabi = allSyllabi.length > 0;
 

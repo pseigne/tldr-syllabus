@@ -1,32 +1,34 @@
-export function uploadSyllabus(input) {
+const API_BASE = (import.meta.env.VITE_SYLLABUS_API_URL || 'https://api.pierceseigne.com').replace(/\/$/, '');
 
-    // 1. Get the uploaded file from the user
-    const file = input.files[0]
-    if (!file) {
-        alert("Please Select a file");
-        return;
+export async function uploadSyllabus(input, onStatus = () => {}) {
+    const file = input.files?.[0];
+    if (!file) throw new Error('Choose a PDF first.');
+    if (!file.name.toLowerCase().endsWith('.pdf')) throw new Error('Choose a PDF file.');
+    if (file.size > 10 * 1024 * 1024) throw new Error('The PDF must be 10 MB or smaller.');
+    onStatus('Starting the analyzer. This can take about a minute after inactivity.');
+    const deadline = Date.now() + 100_000;
+    let ready = false;
+    while (Date.now() < deadline && !ready) {
+        try {
+            const response = await fetch(`${API_BASE}/health`, { signal: AbortSignal.timeout(15_000) });
+            if (response.ok) {
+                const health = await response.json();
+                if (!health.uploads_enabled) throw new Error('Live uploads are unavailable. You can still try the demo syllabi.');
+                ready = true;
+            }
+        } catch (error) {
+            if (error.message.includes('Live uploads')) throw error;
+        }
+        if (!ready) await new Promise(resolve => setTimeout(resolve, 3000));
     }
-
-    // 2. Create a form data object 
+    if (!ready) throw new Error('The analyzer could not start. Try again later or explore the demo syllabi.');
+    onStatus('Reading and organizing your syllabus...');
     const formData = new FormData();
     formData.append('file', file);
-
-    // 3. Define the backend URL 
-    // Choose the one that matches your current environment:
-    const backed_url = 'https://syllabus-app-d5nll.ondigitalocean.app/upload' 
-    
-    // If testing locally, use this instead:
-    // const backed_url = 'http://127.0.0.1:5001/upload'
-
-    // 4. Return the fetch which will include the JSON
-    return fetch(backed_url, {
-        method: 'POST',
-        body: formData
-    })
-    .then(r => {
-        if (!r.ok) {
-            throw new Error(`Server error: ${r.statusText}`);
-        }
-        return r.json();
+    const response = await fetch(`${API_BASE}/upload`, {
+        method: 'POST', body: formData, signal: AbortSignal.timeout(210_000),
     });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || 'The analyzer is unavailable. Try a demo syllabus instead.');
+    return data;
 }

@@ -3,9 +3,9 @@ import react from '@vitejs/plugin-react'
 
 // https://vite.dev/config/
 export default defineConfig({
-  base: '/p35/',
+  base: '/syllabus-analyzer/',
   plugins: [react()],
   build: {
-    outDir: "docs"  // For GitHub Pages
+    outDir: "dist"  // For GitHub Pages
   }
 })

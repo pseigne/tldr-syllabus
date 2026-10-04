@@ -18,14 +18,14 @@ export default function Sidebar() {
     // Helper function to change the index of the syllabus 
     const changeSyllabus = (index) => {
         setCurrentSyllabusIndex(index);
-        localStorage.setItem('currentSyllabusIndex', index);
+        localStorage.setItem('syllabus:currentSyllabusIndex', index);
     };
 
     // Helper function to handle adding a syllabus
     const handleSyllabusAdded = (data) => {
         const updatedSyllabi = [...allSyllabi, data];
         setAllSyllabi(updatedSyllabi);
-        localStorage.setItem('allSyllabi', JSON.stringify(updatedSyllabi));
+        localStorage.setItem('syllabus:allSyllabi', JSON.stringify(updatedSyllabi));
         changeSyllabus(updatedSyllabi.length - 1);
     };
 
@@ -41,7 +41,7 @@ export default function Sidebar() {
 
         const updatedSyllabi = allSyllabi.filter((_, index) => index !== indexToRemove);
         setAllSyllabi(updatedSyllabi);
-        localStorage.setItem('allSyllabi', JSON.stringify(updatedSyllabi));
+        localStorage.setItem('syllabus:allSyllabi', JSON.stringify(updatedSyllabi));
         let nextIndex = currentIndex;
 
         if (updatedSyllabi.length === 0) {

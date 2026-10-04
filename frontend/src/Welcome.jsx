@@ -12,20 +12,20 @@ export default function Welcome() {
 
     const changeSyllabus = (index) => {
         setCurrentSyllabusIndex(index);
-        localStorage.setItem('currentSyllabusIndex', index);
+        localStorage.setItem('syllabus:currentSyllabusIndex', index);
     };
 
     const handleSyllabusAdded = (data) => {
         const updatedSyllabi = [...allSyllabi, data];
         setAllSyllabi(updatedSyllabi);
-        localStorage.setItem('allSyllabi', JSON.stringify(updatedSyllabi));
+        localStorage.setItem('syllabus:allSyllabi', JSON.stringify(updatedSyllabi));
         changeSyllabus(updatedSyllabi.length - 1);
     };
 
     const handleTryDemos = () => {
         const demos = [testData, testData2, testData3];
         setAllSyllabi(demos);
-        localStorage.setItem('allSyllabi', JSON.stringify(demos));
+        localStorage.setItem('syllabus:allSyllabi', JSON.stringify(demos));
         changeSyllabus(0);
     };
 

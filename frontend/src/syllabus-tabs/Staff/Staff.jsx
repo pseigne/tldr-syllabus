@@ -2,7 +2,6 @@ import React from "react";
 import { Card, Col, Row } from "react-bootstrap";
 import { useCurrentSyllabus } from "../../context/AllSyllabiContext";
 import { StaffCard } from "./StaffCard";
-import { contactCard } from "../../functions/contactCard";
 
 export default function Staff() {
     const currentSyllabus = useCurrentSyllabus();
