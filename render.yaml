@@ -1,7 +1,13 @@
 services:
   - type: web
-    name: pierce-syllabus-api
+    name: tldr-syllabus-backend
     runtime: python
+    repo: https://github.com/pseigne/tldr-syllabus
+    branch: main
+    rootDir: backend
+    buildFilter:
+      paths:
+        - backend/**
     plan: free
     region: virginia
     buildCommand: pip install -r requirements.txt

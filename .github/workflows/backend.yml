@@ -2,9 +2,15 @@ name: Test backend
 on:
   push:
     branches: [main]
+    paths: ['backend/**', '.github/workflows/backend.yml']
   pull_request:
+    paths: ['backend/**', '.github/workflows/backend.yml']
+  workflow_dispatch:
 permissions:
   contents: read
+defaults:
+  run:
+    working-directory: backend
 jobs:
   test:
     runs-on: ubuntu-latest
