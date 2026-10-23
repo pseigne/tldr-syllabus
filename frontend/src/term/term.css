@@ -289,7 +289,7 @@
   box-shadow: var(--shadow);
   border-radius: 14px;
   padding: 14px 16px;
-  width: 300px;
+  width: 340px;
   font-size: 13px;
   opacity: 0;
   pointer-events: none;
@@ -310,10 +310,14 @@
 
 .pop .r {
   display: grid;
-  grid-template-columns: 68px 1fr auto;
+  grid-template-columns: 68px minmax(0, 1fr) auto;
   gap: 8px;
   padding: 5px 0;
   border-top: 1px solid var(--line);
+}
+
+.pop .r span:nth-child(2) {
+  white-space: nowrap;
 }
 
 .pop .r span:first-child {
@@ -376,10 +380,30 @@
   line-height: 1.35;
 }
 
+.pol th:nth-child(2),
+.pol td:nth-child(2) {
+  width: 99%;
+}
+
 .pol td:first-child {
   font-weight: 600;
   white-space: nowrap;
-  width: 84px;
+  width: 1%;
+}
+
+.pol th:first-child {
+  white-space: nowrap;
+  width: 1%;
+}
+
+.pol th:nth-child(n + 3) {
+  white-space: nowrap;
+  min-width: 96px;
+}
+
+.pol td:nth-child(n + 3) {
+  width: 1%;
+  min-width: 96px;
 }
 
 .pol tr.me td {
@@ -392,6 +416,7 @@
   border-radius: 6px;
   padding: 1px 7px;
   color: var(--ink3);
+  white-space: nowrap;
 }
 
 .mk {
@@ -402,10 +427,84 @@
   font-size: 13px;
 }
 
-.mk svg {
-  width: 100%;
+.mk-bars {
+  min-width: 0;
+}
+
+.strip {
+  display: flex;
   height: 16px;
+  gap: 2px;
+}
+
+.seg {
+  all: unset;
+  position: relative;
   display: block;
+  box-sizing: border-box;
+  height: 16px;
+  min-width: 4px;
+  flex-basis: 0;
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.seg:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.seg-tip {
+  display: none;
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 12px;
+  line-height: 1.3;
+  white-space: nowrap;
+  padding: 3px 7px;
+  border-radius: 6px;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.seg:hover .seg-tip,
+.seg:focus .seg-tip,
+.seg:focus-visible .seg-tip,
+.seg.on .seg-tip {
+  display: block;
+}
+
+.cat-line {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ink3);
+}
+
+.ghost-row {
+  all: unset;
+  cursor: pointer;
+  box-sizing: border-box;
+  display: block;
+  width: calc(100% - 96px);
+  margin: 8px 0 0 96px;
+  border: 1px dashed var(--hatch);
+  border-radius: 8px;
+  color: var(--ink3);
+  text-align: center;
+  padding: 11px 16px;
+  font-size: 13.5px;
+}
+
+.ghost-row:hover,
+.ghost-row:focus-visible {
+  color: var(--ink2);
+  border-color: var(--ink3);
+  outline: none;
 }
 
 .mk .lbl {
@@ -539,11 +638,20 @@
   }
 
   .course {
-    min-width: 160px;
+    flex: 0 0 auto;
+    width: 148px;
+    max-width: 42vw;
+    min-width: 0;
   }
 
   .course-main {
+    min-width: 0;
+    max-width: 100%;
     box-shadow: 0 0 0 1px var(--line);
+  }
+
+  .course small {
+    max-width: 100%;
   }
 
   .add-wrap {
@@ -579,7 +687,12 @@
   }
 
   .pop {
-    width: calc(100% - 32px);
+    width: min(340px, calc(100% - 16px));
+  }
+
+  .ghost-row {
+    width: 100%;
+    margin-left: 0;
   }
 
   .pol thead {
@@ -592,11 +705,16 @@
     padding: 8px 0;
   }
 
-  .pol td {
+  .pol th:nth-child(n + 3),
+  .pol td,
+  .pol td:first-child,
+  .pol td:nth-child(2),
+  .pol td:nth-child(n + 3) {
     display: block;
     border: 0;
     padding: 2px 0;
     width: auto;
+    white-space: normal;
   }
 
   .pol td:first-child {

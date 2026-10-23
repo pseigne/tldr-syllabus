@@ -73,12 +73,25 @@ export function fmtPct(n) {
 }
 
 export function cellLabel(value) {
-    if (value >= 10) return `${Math.round(value)}%`;
+    if (value >= 10) return String(Math.round(value));
     if (value >= 2) {
         const rounded = Math.round(value * 10) / 10;
-        return Number.isInteger(rounded) ? String(rounded) : String(rounded);
+        return String(rounded);
     }
     return '';
+}
+
+export function weekSpanTitle(monday) {
+    const end = addDays(monday, 6);
+    const startLabel = labelOf(monday);
+    const endLabel = labelOf(end);
+    const startMonth = startLabel.slice(0, startLabel.lastIndexOf(' '));
+    const endMonth = endLabel.slice(0, endLabel.lastIndexOf(' '));
+    if (startMonth === endMonth) {
+        const endDay = endLabel.slice(endMonth.length + 1);
+        return `Week of ${startLabel} \u2013 ${endDay}`;
+    }
+    return `Week of ${startLabel} \u2013 ${endLabel}`;
 }
 
 export function shortCode(code) {

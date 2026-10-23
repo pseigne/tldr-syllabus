@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { orderCourses } from './buildTerm.js';
 import { collisions } from './collisions.js';
 import { cellLabel } from './format.js';
-import { ramp } from './palette.js';
+import { desktopGrid, layoutCallouts } from './layout.js';
+import { cellFill, cellTextColor } from './palette.js';
 
 function Hatch({ id, color }) {
     return (
@@ -12,7 +13,7 @@ function Hatch({ id, color }) {
     );
 }
 
-export default function Heatmap({ term, selectedIndex, hoveredCode, palette, phone, onOpen, onClose, children }) {
+export default function Heatmap({ term, selectedIndex, hoveredCode, palette, phone, onOpen, onClose, onAdd, children }) {
     const box = useRef(null);
     const [width, setWidth] = useState(720);
     const hatchId = `hatch-${useId().replace(/:/g, '')}`;
@@ -32,7 +33,14 @@ export default function Heatmap({ term, selectedIndex, hoveredCode, palette, pho
     const openFrom = (event, week) => {
         const bounds = box.current.getBoundingClientRect();
         const rect = event.currentTarget.getBoundingClientRect();
-        onOpen(week, rect.left - bounds.left + rect.width / 2, rect.bottom - bounds.top);
+        onOpen(week, {
+            columnLeft: rect.left - bounds.left,
+            columnRight: rect.right - bounds.left,
+            rowTop: rect.top - bounds.top,
+            rowBottom: rect.bottom - bounds.top,
+            boxWidth: bounds.width,
+            boxHeight: bounds.height,
+        });
     };
 
     const cellProps = (week) => ({
@@ -60,6 +68,11 @@ export default function Heatmap({ term, selectedIndex, hoveredCode, palette, pho
             {phone
                 ? <Phone rows={rows} term={term} found={found} width={width} palette={palette} hatchId={hatchId} selectedCode={rows[0]?.code} hoveredCode={hoveredCode} cellProps={cellProps} />
                 : <Desktop rows={rows} term={term} found={found} width={width} palette={palette} hatchId={hatchId} selectedCode={rows[0]?.code} hoveredCode={hoveredCode} cellProps={cellProps} />}
+            {term.oneCourse ? (
+                <button type="button" className="ghost-row" onClick={onAdd}>
+                    Add another syllabus to see its weeks here
+                </button>
+            ) : null}
             {children}
         </div>
     );
@@ -67,39 +80,53 @@ export default function Heatmap({ term, selectedIndex, hoveredCode, palette, pho
 
 function Desktop({ rows, term, found, width, palette, hatchId, selectedCode, hoveredCode, cellProps }) {
     const weeks = term.weeks;
-    const n = weeks.length;
-    const left = 96;
-    const top = 86;
-    const gap = 0.7;
-    const natural = Math.max(width - left - 8, 240) / (n + gap + 1.2);
-    const cw = Math.max(34, natural);
-    const svgWidth = Math.max(width, left + (n + gap + 1.2) * cw + 8);
+    const grid = desktopGrid({ width, weekCount: weeks.length });
+    const { cw, svgWidth, xAt, undatedX } = grid;
+    const showTogether = rows.length > 1;
+    const layout = layoutCallouts({
+        labels: found.map((callout) => ({
+            id: callout.week.n,
+            text: callout.annotation,
+            columnLeft: xAt(callout.week.n - 1),
+            columnRight: xAt(callout.week.n - 1) + cw,
+        })),
+        boundsWidth: svgWidth,
+    });
+    const top = layout.cellTop;
     const heights = rows.map((course) => (course.code === selectedCode ? 54 : 38));
     const stacked = heights.reduce((acc, height) => ({
         y: acc.y + height + 6,
         positions: [...acc.positions, acc.y],
     }), { y: top, positions: [] });
     const ys = stacked.positions;
-    const togetherTop = stacked.y + 14;
     const togetherH = 44;
-    const height = togetherTop + togetherH + 28;
-    const xAt = (index) => left + index * cw;
-    const undatedX = left + (n + gap) * cw;
+    const togetherTop = stacked.y + (showTogether ? 14 : 0);
+    const height = showTogether ? togetherTop + togetherH + 28 : stacked.y + 8;
     const totals = weeks.map((_, index) => term.courses.reduce((sum, course) => sum + (course.weekly[index] || 0), 0));
     const peak = Math.max(...totals, 0);
+    const placed = new Map(layout.placements.map((placement) => [placement.id, placement]));
 
     return (
         <svg width={svgWidth} height={height} role="group" aria-label="Share of each course grade due by week">
             <defs><Hatch id={hatchId} color={palette.hatch} /></defs>
             {found.map((callout) => {
-                const x = xAt(callout.week.n - 1) + cw / 2;
-                const right = x > svgWidth * 0.62;
-                const labelY = right ? 46 : 18;
+                const placement = placed.get(callout.week.n);
                 const last = rows.length - 1;
+                const stemTop = placement.bottom + 2;
+                const stemBottom = layout.weekLabelTop - layout.clearance;
+                const stemBlocked = layout.placements.some((other) => (
+                    other.id !== placement.id
+                    && placement.center > other.left
+                    && placement.center < other.right
+                    && other.top < stemBottom
+                    && other.bottom > stemTop
+                ));
                 return (
                     <g key={callout.week.n}>
-                        <line x1={x} x2={x} y1={labelY + 6} y2={top - 26} stroke={palette.ink} strokeWidth="1" />
-                        <text className="ann" x={right ? x + 6 : x + 8} y={labelY} textAnchor={right ? 'end' : 'start'} fontSize="15" fill={palette.ink}>
+                        {stemTop + 4 < stemBottom && !stemBlocked ? (
+                            <line x1={placement.center} x2={placement.center} y1={stemTop} y2={stemBottom} stroke={palette.ink} strokeWidth="1" />
+                        ) : null}
+                        <text className="ann" x={placement.x} y={placement.y} textAnchor={placement.anchor} fontSize="15" fill={palette.ink}>
                             {callout.annotation}
                         </text>
                         <rect
@@ -133,14 +160,14 @@ function Desktop({ rows, term, found, width, palette, hatchId, selectedCode, hov
                             const show = label && (mine || value >= 10);
                             const x = xAt(index) + 1.5;
                             return (
-                                <g key={week.n} {...cellProps(week)} data-course={course.code} aria-label={`${course.code}, week of ${week.label}${label ? `, ${label}` : ', nothing due'}`}>
+                                <g key={week.n} {...cellProps(week)} data-course={course.code} aria-label={`${course.code}, week of ${week.label}${label ? `, ${label} percent` : ', nothing due'}`}>
                                     <rect
                                         x={x}
                                         y={y}
                                         width={cw - 3}
                                         height={rowHeight}
                                         rx="5"
-                                        fill={week.brk ? `url(#${hatchId})` : value ? ramp(value, palette) : palette.empty}
+                                        fill={week.brk ? `url(#${hatchId})` : value ? cellFill(value, palette) : palette.empty}
                                     />
                                     {show ? (
                                         <text
@@ -149,7 +176,7 @@ function Desktop({ rows, term, found, width, palette, hatchId, selectedCode, hov
                                             textAnchor="middle"
                                             fontSize={mine && value >= 10 ? 16 : 11}
                                             fontWeight={value >= 10 ? 600 : 400}
-                                            fill={value >= 14 ? palette.txtOn : palette.ink2}
+                                            fill={cellTextColor(value, palette)}
                                         >
                                             {label}
                                         </text>
@@ -161,7 +188,7 @@ function Desktop({ rows, term, found, width, palette, hatchId, selectedCode, hov
                             <rect x={undatedX} y={y} width={cw * 1.2} height={rowHeight} rx="5" fill={undated ? `url(#${hatchId})` : palette.empty} stroke={undated ? palette.hatch : 'none'} />
                             {undated ? (
                                 <text x={undatedX + cw * 0.6} y={y + rowHeight / 2 + 5} textAnchor="middle" fontSize={mine ? 14 : 12} fontWeight="600" fill={palette.ink}>
-                                    {Math.round(undated)}%
+                                    {Math.round(undated)}
                                 </text>
                             ) : null}
                         </g>
@@ -169,35 +196,41 @@ function Desktop({ rows, term, found, width, palette, hatchId, selectedCode, hov
                 );
             })}
             {weeks.map((week, index) => (
-                <text key={week.n} x={xAt(index) + cw / 2} y={top - 10} textAnchor="middle" fontSize="11" fill={week.brk ? palette.ink3 : palette.ink2}>
+                <text key={week.n} x={xAt(index) + cw / 2} y={layout.weekLabelBaseline} textAnchor="middle" fontSize="11" fill={week.brk ? palette.ink3 : palette.ink2}>
                     {week.brk ? 'break' : week.label.replace(' ', '\u00a0')}
                 </text>
             ))}
-            <text x={undatedX + cw * 0.6} y={top - 10} textAnchor="middle" fontSize="11" fill={palette.ink2}>no date</text>
-            <text x="0" y={togetherTop + togetherH - 14} fontSize="12" fill={palette.ink3}>Together</text>
-            <text x="0" y={togetherTop + togetherH} fontSize="11" fill={palette.ink3}>{`points of ${term.totalPoints}`}</text>
-            <line x1={left} x2={xAt(n)} y1={togetherTop + togetherH} y2={togetherTop + togetherH} stroke={palette.line} />
-            {totals.map((value, index) => {
-                const bar = peak ? (value / peak) * togetherH : 0;
-                const hot = value > 0 && value === peak;
-                return (
-                    <g key={weeks[index].n}>
-                        <rect x={xAt(index) + cw * 0.3} y={togetherTop + togetherH - bar} width={cw * 0.4} height={bar} rx="1.5" fill={hot ? palette.acc : palette.ink3} />
-                        {value >= 15 ? (
-                            <text x={xAt(index) + cw / 2} y={togetherTop + togetherH - bar - 5} textAnchor="middle" fontSize="11" fontWeight={hot ? 600 : 400} fill={hot ? palette.acc : palette.ink2}>
-                                {Math.round(value)}
-                            </text>
-                        ) : null}
-                    </g>
-                );
-            })}
+            <text x={undatedX + cw * 0.6} y={layout.weekLabelBaseline} textAnchor="middle" fontSize="11" fill={palette.ink2}>no date</text>
+            {showTogether ? (
+                <g>
+                    <text x="0" y={togetherTop + togetherH - 14} fontSize="12" fill={palette.ink3}>Together</text>
+                    <text x="0" y={togetherTop + togetherH} fontSize="11" fill={palette.ink3}>{`points of ${term.totalPoints}`}</text>
+                    <line x1={grid.left} x2={xAt(weeks.length)} y1={togetherTop + togetherH} y2={togetherTop + togetherH} stroke={palette.line} />
+                    {totals.map((value, index) => {
+                        const bar = peak ? (value / peak) * togetherH : 0;
+                        const hot = value > 0 && value === peak;
+                        return (
+                            <g key={weeks[index].n}>
+                                <rect x={xAt(index) + cw * 0.3} y={togetherTop + togetherH - bar} width={cw * 0.4} height={bar} rx="1.5" fill={hot ? palette.acc : palette.ink3} />
+                                {value >= 15 ? (
+                                    <text x={xAt(index) + cw / 2} y={togetherTop + togetherH - bar - 5} textAnchor="middle" fontSize="11" fontWeight={hot ? 600 : 400} fill={hot ? palette.acc : palette.ink2}>
+                                        {Math.round(value)}
+                                    </text>
+                                ) : null}
+                            </g>
+                        );
+                    })}
+                </g>
+            ) : null}
         </svg>
     );
 }
 
 function Phone({ rows, term, found, width, palette, hatchId, selectedCode, hoveredCode, cellProps }) {
+    const showTogether = rows.length > 1;
     const left = 58;
-    const cw = Math.max(52, (width - left - 48) / Math.max(rows.length, 1));
+    const gutter = showTogether ? 46 : 8;
+    const cw = Math.max(52, (width - left - gutter) / Math.max(rows.length, 1));
     const rowHeight = 30;
     const lines = [];
     term.weeks.forEach((week, index) => {
@@ -210,7 +243,9 @@ function Phone({ rows, term, found, width, palette, hatchId, selectedCode, hover
     const totals = term.weeks.map((_, index) => term.courses.reduce((sum, course) => sum + (course.weekly[index] || 0), 0));
     const peak = Math.max(...totals, 0);
     const rowTops = [...lines.keys()].map((index) => 36 + index * (rowHeight + 4));
-    const svgWidth = Math.max(width, left + cw * rows.length + 48);
+    const svgWidth = Math.max(width, left + cw * rows.length + gutter);
+    const labelSpace = 22;
+    const barMax = Math.max(16, gutter - labelSpace - 4);
 
     return (
         <svg width={svgWidth} height={height} role="group" aria-label="Share of each course grade due by week">
@@ -220,7 +255,7 @@ function Phone({ rows, term, found, width, palette, hatchId, selectedCode, hover
                     {course.code}
                 </text>
             ))}
-            <text x={svgWidth} y="20" textAnchor="end" fontSize="11" fill={palette.ink3}>together</text>
+            {showTogether ? <text x={svgWidth} y="20" textAnchor="end" fontSize="11" fill={palette.ink3}>together</text> : null}
             {lines.map((line, lineIndex) => {
                 const rowY = rowTops[lineIndex];
                 if (line.callout) {
@@ -241,7 +276,7 @@ function Phone({ rows, term, found, width, palette, hatchId, selectedCode, hover
                                         <rect x={left + index * cw + 2} y={rowY} width={cw - 4} height={rowHeight} rx="5" fill={undated ? `url(#${hatchId})` : palette.empty} stroke={undated ? palette.hatch : 'none'} />
                                         {undated ? (
                                             <text x={left + index * cw + cw / 2} y={rowY + 20} textAnchor="middle" fontSize="12" fontWeight="600" fill={palette.ink}>
-                                                {Math.round(undated)}%
+                                                {Math.round(undated)}
                                             </text>
                                         ) : null}
                                     </g>
@@ -252,7 +287,9 @@ function Phone({ rows, term, found, width, palette, hatchId, selectedCode, hover
                 }
                 const { week, index } = line;
                 const total = totals[index];
-                const bar = peak ? (total / peak) * 40 : 0;
+                const bar = peak ? (total / peak) * barMax : 0;
+                const hot = total > 0 && total === peak;
+                const barRight = svgWidth - (showTogether ? labelSpace : 0);
                 return (
                     <g key={week.n}>
                         <text x="0" y={rowY + 20} fontSize="12" fill={palette.ink2}>{week.brk ? 'Break' : week.label}</text>
@@ -262,17 +299,26 @@ function Phone({ rows, term, found, width, palette, hatchId, selectedCode, hover
                             const x = left + column * cw + 2;
                             const dim = hoveredCode && hoveredCode !== course.code;
                             return (
-                                <g key={course.code} {...cellProps(week)} data-course={course.code} opacity={dim ? 0.28 : 1} aria-label={`${course.code}, week of ${week.label}${label ? `, ${label}` : ''}`}>
-                                    <rect x={x} y={rowY} width={cw - 4} height={rowHeight} rx="5" fill={week.brk ? `url(#${hatchId})` : value ? ramp(value, palette) : palette.empty} />
+                                <g key={course.code} {...cellProps(week)} data-course={course.code} opacity={dim ? 0.28 : 1} aria-label={`${course.code}, week of ${week.label}${label ? `, ${label} percent` : ''}`}>
+                                    <rect x={x} y={rowY} width={cw - 4} height={rowHeight} rx="5" fill={week.brk ? `url(#${hatchId})` : value ? cellFill(value, palette) : palette.empty} />
                                     {label ? (
-                                        <text x={x + (cw - 4) / 2} y={rowY + 20} textAnchor="middle" fontSize="12" fontWeight={value >= 10 ? 600 : 400} fill={value >= 14 ? palette.txtOn : palette.ink2}>
+                                        <text x={x + (cw - 4) / 2} y={rowY + 20} textAnchor="middle" fontSize="12" fontWeight={value >= 10 ? 600 : 400} fill={cellTextColor(value, palette)}>
                                             {label}
                                         </text>
                                     ) : null}
                                 </g>
                             );
                         })}
-                        <rect x={svgWidth - bar} y={rowY + rowHeight / 2 - 3} width={bar} height="6" rx="2" fill={total > 0 && total === peak ? palette.acc : palette.ink3} />
+                        {showTogether ? (
+                            <g>
+                                <rect x={barRight - bar} y={rowY + rowHeight / 2 - 3} width={bar} height="6" rx="2" fill={hot ? palette.acc : palette.ink3} />
+                                {total >= 15 ? (
+                                    <text x={svgWidth - 1} y={rowY + 20} textAnchor="end" fontSize="11" fontWeight={hot ? 600 : 400} fill={hot ? palette.acc : palette.ink2}>
+                                        {Math.round(total)}
+                                    </text>
+                                ) : null}
+                            </g>
+                        ) : null}
                     </g>
                 );
             })}

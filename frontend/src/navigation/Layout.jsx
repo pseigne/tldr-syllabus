@@ -10,6 +10,7 @@ export default function Layout() {
     const { allSyllabi } = useSyllabi();
     const [dark, setDark] = useState(() => localStorage.getItem('syllabus:theme') === 'dark');
     const [hovered, setHovered] = useState(null);
+    const [uploaderOpen, setUploaderOpen] = useState(false);
     const term = useMemo(() => buildTerm(allSyllabi), [allSyllabi]);
 
     useEffect(() => {
@@ -17,7 +18,16 @@ export default function Layout() {
     }, [dark]);
 
     return (
-        <ChromeProvider value={{ dark, setDark, hovered, setHovered, term }}>
+        <ChromeProvider value={{
+            dark,
+            setDark,
+            hovered,
+            setHovered,
+            term,
+            openUploader: () => setUploaderOpen(true),
+            uploaderOpen,
+            closeUploader: () => setUploaderOpen(false),
+        }}>
             <div className={`term-shell${dark ? ' dark' : ''}`} data-theme={dark ? 'dark' : 'light'}>
                 <Sidebar />
                 <TermView />

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { saveSyllabi } from '../../functions/saveSyllabi';
 import { useSyllabi } from '../../context/AllSyllabiContext';
 import { useChrome } from '../../term/chrome.jsx';
@@ -8,8 +7,7 @@ import UploadSyllabusModal from './UploadSyllabusModal';
 
 export default function Sidebar() {
     const { allSyllabi, setAllSyllabi, setCurrentSyllabusIndex, currentIndex } = useSyllabi();
-    const { term, dark, setHovered } = useChrome();
-    const [showModal, setShowModal] = useState(false);
+    const { term, dark, setHovered, openUploader, uploaderOpen, closeUploader } = useChrome();
     const palette = dark ? PALETTE.dark : PALETTE.light;
 
     const changeSyllabus = (index) => {
@@ -94,10 +92,10 @@ export default function Sidebar() {
                 })}
             </div>
             <div className="add-wrap">
-                <button type="button" className="add" onClick={() => setShowModal(true)}>Add a syllabus</button>
+                <button type="button" className="add" onClick={openUploader}>Add a syllabus</button>
                 <p>Each syllabus adds a row. Weeks where courses pile up show themselves.</p>
             </div>
-            <UploadSyllabusModal show={showModal} onHide={() => setShowModal(false)} onSyllabusAdded={handleSyllabusAdded} />
+            <UploadSyllabusModal show={uploaderOpen} onHide={closeUploader} onSyllabusAdded={handleSyllabusAdded} />
         </aside>
     );
 }

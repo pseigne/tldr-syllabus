@@ -74,6 +74,11 @@ export function leadCollision(term) {
     return [...found].sort((a, b) => b.hits.length - a.hits.length || a.week.n - b.week.n)[0];
 }
 
+function shownPercent(value) {
+    if (value >= 10) return String(Math.round(value));
+    return String(Math.round(value * 10) / 10);
+}
+
 export function heroHeadline(term) {
     const lead = leadCollision(term);
     if (lead) return lead.headline;
@@ -83,7 +88,7 @@ export function heroHeadline(term) {
             value > best.value ? { value, index } : best
         ), { value: 0, index: -1 });
         if (peak?.value > 0 && term.weeks[peak.index]) {
-            return `The week of ${term.weeks[peak.index].label} carries the most of this course`;
+            return `The week of ${term.weeks[peak.index].label} holds ${shownPercent(peak.value)}% of this grade`;
         }
         return 'One course so far';
     }
@@ -91,7 +96,7 @@ export function heroHeadline(term) {
 }
 
 export function heroSub(term, selected) {
-    const base = 'Each square is the share of one course’s grade due that week, darker for more.';
+    const base = 'Each square is the % of grade due each week, darker for more.';
     if ((term.courses || []).length < 2) {
         return `${base} Add another syllabus and its weeks will sit beneath this row, so you can see where they pile up.`;
     }

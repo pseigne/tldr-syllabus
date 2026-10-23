@@ -3,6 +3,9 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { buildTerm, footnote } from './buildTerm.js';
 import { collisions, heroHeadline, heroSub } from './collisions.js';
+import { cellLabel, weekSpanTitle } from './format.js';
+import { desktopGrid, layoutCallouts, placePopover } from './layout.js';
+import { PALETTE, cellFill, cellTextColor, contrastRatio, luminance, ramp } from './palette.js';
 import { finalNeed } from './whatIf.js';
 
 function load(name) {
@@ -74,8 +77,12 @@ test('one uploaded course is a single row and asks for another', () => {
     assert.equal(term.courses.length, 1);
     assert.equal(term.oneCourse, true);
     assert.equal(collisions(term).length, 0);
-    assert.match(heroHeadline(term), /week of Apr 27/);
+    assert.equal(heroHeadline(term), 'The week of Apr 27 holds 25% of this grade');
+    assert.match(heroSub(term, term.courses[0]), /% of grade due each week/);
     assert.match(heroSub(term, term.courses[0]), /Add another syllabus/);
+    assert.equal(cellLabel(25), '25');
+    assert.equal(cellLabel(3.74), '3.7');
+    assert.equal(cellLabel(20).includes('%'), false);
     assert.match(footnote(term), /inferred/);
     assert.equal(term.anchor.monday, '2026-01-19');
 });
@@ -101,6 +108,126 @@ test('a written schedule date is not labelled as inferred', () => {
     assert.doesNotMatch(footnote(term), /inferred/);
     assert.equal(term.courses[0].weekly.every((value) => value === 0), true);
     assert.equal(term.courses[0].undated[0].weight, 100);
+});
+
+test('week titles use an en dash and name the second month when the week crosses one', () => {
+    assert.equal(weekSpanTitle('2026-03-09'), 'Week of Mar 9 \u2013 15');
+    assert.equal(weekSpanTitle('2026-03-30'), 'Week of Mar 30 \u2013 Apr 5');
+});
+
+function boxesOverlap(a, b) {
+    return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+}
+
+test('callouts sit on their own columns, clear the week labels, and share a line only when they fit', () => {
+    const term = buildTerm([cs571, econ, english]);
+    const found = collisions(term);
+    const grid = desktopGrid({ width: 1060, weekCount: term.weeks.length });
+    const labels = found.map((entry) => ({
+        id: entry.week.label,
+        text: entry.annotation,
+        columnLeft: grid.xAt(entry.week.n - 1),
+        columnRight: grid.xAt(entry.week.n - 1) + grid.cw,
+    }));
+    const layout = layoutCallouts({ labels, boundsWidth: grid.svgWidth });
+    const mar = layout.placements.find((placement) => placement.id === 'Mar 9');
+    const finals = layout.placements.find((placement) => placement.id === 'Apr 27');
+    const marLabel = labels.find((label) => label.id === 'Mar 9');
+    const finalsLabel = labels.find((label) => label.id === 'Apr 27');
+    assert.equal(mar.anchor, 'start');
+    assert.equal(mar.x, marLabel.columnLeft);
+    assert.equal(finals.anchor, 'end');
+    assert.equal(finals.x, finalsLabel.columnRight);
+    layout.placements.forEach((placement, index) => {
+        layout.placements.slice(index + 1).forEach((other) => {
+            assert.equal(boxesOverlap(placement, other), false);
+        });
+        assert.ok(layout.weekLabelTop - placement.bottom >= 12);
+    });
+
+    const apart = layoutCallouts({
+        labels: [
+            { id: 'a', text: 'Quiz', columnLeft: 80, columnRight: 130 },
+            { id: 'b', text: 'Paper', columnLeft: 520, columnRight: 570 },
+        ],
+        boundsWidth: 900,
+    });
+    assert.equal(apart.lineCount, 1);
+    assert.equal(apart.placements[0].y, apart.placements[1].y);
+
+    const crowded = layoutCallouts({
+        labels: [
+            { id: 'a', text: 'Three midterms: Tue, Mar 10 (ECON 695, ENGL 360) and Thu, Mar 12 (CS571)', columnLeft: 120, columnRight: 170 },
+            { id: 'b', text: 'Two finals on Sun, May 3', columnLeft: 360, columnRight: 420 },
+        ],
+        boundsWidth: 640,
+    });
+    assert.ok(crowded.lineCount >= 2);
+    assert.equal(boxesOverlap(crowded.placements[0], crowded.placements[1]), false);
+
+    const empty = layoutCallouts({ labels: [], boundsWidth: 900 });
+    assert.equal(empty.lineCount, 0);
+    assert.ok(empty.cellTop < 40);
+});
+
+test('the popover sits beside its column and flips before it covers a row on a phone', () => {
+    const mid = placePopover({
+        columnLeft: 400,
+        columnRight: 460,
+        rowTop: 80,
+        rowBottom: 134,
+        boxWidth: 1000,
+        popWidth: 340,
+        popHeight: 180,
+    });
+    assert.equal(mid.flipped, false);
+    assert.ok(mid.left >= 460);
+    assert.equal(mid.width, 340);
+
+    const edge = placePopover({
+        columnLeft: 700,
+        columnRight: 760,
+        rowTop: 80,
+        rowBottom: 134,
+        boxWidth: 1000,
+        popWidth: 340,
+        popHeight: 180,
+    });
+    assert.equal(edge.flipped, true);
+    assert.ok(edge.left + edge.width <= 700);
+
+    const phone = placePopover({
+        columnLeft: 20,
+        columnRight: 300,
+        rowTop: 500,
+        rowBottom: 534,
+        boxWidth: 360,
+        boxHeight: 640,
+        popWidth: 340,
+        popHeight: 200,
+        phone: true,
+    });
+    const covers = phone.top < 534 && phone.top + phone.height > 500;
+    assert.equal(covers, false);
+});
+
+test('every labeled ramp step keeps its text at 4.5:1 in both modes', () => {
+    const samples = [2, 2.83, 3.7, 3.74, ...Array.from({ length: 29 }, (_, index) => index + 2)];
+    ['light', 'dark'].forEach((mode) => {
+        const palette = PALETTE[mode];
+        samples.forEach((value) => {
+            const fill = cellFill(value, palette);
+            const text = cellTextColor(value, palette);
+            const ratio = contrastRatio(fill, text);
+            assert.ok(ratio >= 4.5, `${mode} ${value} contrast ${ratio.toFixed(2)}`);
+        });
+        assert.ok(contrastRatio(palette.ink2, palette.bg) >= 4.5);
+        assert.ok(contrastRatio(palette.acc, palette.bg) >= 4.5);
+    });
+    const dark = PALETTE.dark;
+    assert.ok(contrastRatio(ramp(3.7, dark), dark.ink2) < 4.5);
+    assert.ok(luminance(cellFill(3.7, dark)) < luminance(ramp(3.7, dark)));
+    assert.ok(contrastRatio(cellFill(3.7, dark), cellTextColor(3.7, dark)) >= 4.5);
 });
 
 test('the example what-if for CS571 is 83% on the final for an AB', () => {

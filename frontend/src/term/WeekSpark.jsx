@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { ramp } from './palette.js';
+import { cellFill } from './palette.js';
 
 export default function WeekSpark({ course, weeks, palette }) {
     const hatchId = `spark-${useId().replace(/:/g, '')}`;
@@ -23,7 +23,7 @@ export default function WeekSpark({ course, weeks, palette }) {
                         width="9"
                         height="12"
                         rx="2"
-                        fill={week.brk ? 'none' : value ? ramp(value, palette) : palette.empty}
+                        fill={week.brk ? 'none' : value ? cellFill(value, palette) : palette.empty}
                         stroke={week.brk ? palette.hatch : 'none'}
                         strokeDasharray={week.brk ? '2 1.5' : undefined}
                     />

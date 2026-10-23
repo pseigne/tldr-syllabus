@@ -3,8 +3,9 @@ import { useSyllabi } from '../context/AllSyllabiContext';
 import { footnote, meetingLine, orderCourses } from './buildTerm.js';
 import { heroHeadline, heroSub, weekPoints } from './collisions.js';
 import { useChrome } from './chrome.jsx';
-import { addDays, fmtPct, formatLong, labelOf } from './format.js';
+import { fmtPct, formatLong, weekSpanTitle } from './format.js';
 import Heatmap from './Heatmap.jsx';
+import { placePopover } from './layout.js';
 import { PALETTE, mix } from './palette.js';
 import { EXAMPLE_SCORES, examNote, finalNeed } from './whatIf.js';
 
@@ -55,12 +56,11 @@ function PopBody({ term, week, selectedIndex }) {
     if (week.brk) {
         return (
             <>
-                <h4>Week of {week.label}</h4>
+                <h4>{week.mon ? weekSpanTitle(week.mon) : `Week of ${week.label}`}</h4>
                 <div className="r"><span /><span>Nothing due in any course. Rest.</span><span /></div>
             </>
         );
     }
-    const end = week.mon ? labelOf(addDays(week.mon, 6)) : '';
     const rows = orderCourses(term.courses, selectedIndex).flatMap((course) => {
         const items = course.items.filter((item) => item.week === week.n && item.weight);
         if (!items.length) {
@@ -77,7 +77,7 @@ function PopBody({ term, week, selectedIndex }) {
     const points = Math.round(weekPoints(term, week.n));
     return (
         <>
-            <h4>Week of {week.label}{end ? ` – ${end}` : ''}</h4>
+            <h4>{week.mon ? weekSpanTitle(week.mon) : `Week of ${week.label}`}</h4>
             {rows.map((row) => (
                 <div className={`r ${row.mine ? 'me' : ''}`} key={row.key}>
                     <span>{row.code}</span>
@@ -90,19 +90,43 @@ function PopBody({ term, week, selectedIndex }) {
     );
 }
 
+function stripSegments(cats, palette) {
+    return cats.filter((cat) => cat.weight).reduce((acc, cat) => {
+        const exam = /exam/i.test(cat.name);
+        const fill = exam ? palette.acc : mix(palette.r0, palette.ink3, [0.55, 0.3, 0.75, 0.45][acc.shade % 4]);
+        return {
+            shade: acc.shade + (exam ? 0 : 1),
+            items: [...acc.items, { name: cat.name, weight: cat.weight, fill }],
+        };
+    }, { shade: 0, items: [] }).items;
+}
+
 export default function TermView() {
-    const { term, dark, setDark, hovered } = useChrome();
+    const { term, dark, setDark, hovered, openUploader } = useChrome();
     const { currentIndex } = useSyllabi();
     const phone = usePhone();
     const selected = term.courses.find((course) => course.index === currentIndex) || term.courses[0];
     const [open, setOpen] = useState(null);
+    const [openSeg, setOpenSeg] = useState(null);
     const [editing, setEditing] = useState(false);
     const [scores, setScores] = useState({});
     const palette = dark ? PALETTE.dark : PALETTE.light;
-
-    useEffect(() => {
+    const viewKey = `${selected?.code ?? ''}|${phone}|${dark}`;
+    const [viewed, setViewed] = useState(viewKey);
+    if (viewed !== viewKey) {
+        setViewed(viewKey);
         setOpen(null);
-    }, [selected?.code, phone, dark]);
+        setOpenSeg(null);
+    }
+
+    const measurePop = (node) => {
+        if (!node) return;
+        const height = node.offsetHeight;
+        setOpen((current) => {
+            if (!current || Math.abs(height - (current.measured || 0)) <= 1) return current;
+            return { ...current, measured: height };
+        });
+    };
 
     if (!selected) return null;
 
@@ -110,6 +134,17 @@ export default function TermView() {
     const need = finalNeed(selected, editing ? scores : {});
     const note = examNote(ordered);
     const percent = note.match(/\d+%/);
+    const place = open ? placePopover({
+        columnLeft: open.columnLeft,
+        columnRight: open.columnRight,
+        rowTop: open.rowTop,
+        rowBottom: open.rowBottom,
+        boxWidth: open.boxWidth,
+        boxHeight: open.boxHeight,
+        popWidth: 340,
+        popHeight: open.measured || 200,
+        phone,
+    }) : null;
 
     return (
         <main className="term-main">
@@ -137,9 +172,10 @@ export default function TermView() {
                     hoveredCode={hovered}
                     palette={palette}
                     phone={phone}
-                    onOpen={(week, x, y) => setOpen((current) => {
+                    onAdd={openUploader}
+                    onOpen={(week, anchor) => setOpen((current) => {
                         if (phone && current && current.week.n === week.n && Boolean(current.week.nodate) === Boolean(week.nodate)) return null;
-                        return { week, x, y };
+                        return { week, ...anchor, measured: current?.measured };
                     })}
                     onClose={() => {
                         if (!phone) setOpen(null);
@@ -147,12 +183,11 @@ export default function TermView() {
                 >
                     {open ? (
                         <div
+                            ref={measurePop}
                             className={`pop on${phone ? ' phone' : ''}`}
                             data-testid="popover"
-                            style={{
-                                left: phone ? 0 : `clamp(0px, ${open.x - 150}px, calc(100% - 310px))`,
-                                top: open.y + 8,
-                            }}
+                            data-flipped={place.flipped ? 'true' : 'false'}
+                            style={{ left: place.left, top: place.top, width: place.width }}
                         >
                             <PopBody term={term} week={open.week} selectedIndex={selected.index} />
                         </div>
@@ -194,23 +229,32 @@ export default function TermView() {
                     <div className="mk">
                         {ordered.map((course) => {
                             const cats = [...course.cats].sort((a, b) => Number(/exam/i.test(b.name)) - Number(/exam/i.test(a.name)));
-                            let x = 0;
-                            let shade = 0;
+                            const segments = stripSegments(cats, palette);
+                            const mine = course.code === selected.code;
                             return (
                                 <div key={course.code} style={{ display: 'contents' }}>
-                                    <span className={course.code === selected.code ? 'lbl' : 'lbl dim'}>{course.code}</span>
-                                    <svg viewBox="0 0 100 16" preserveAspectRatio="none" role="img" aria-label={cats.map((cat) => `${cat.name} ${cat.weight == null ? 'unstated' : `${cat.weight}%`}`).join(', ')}>
-                                        {cats.map((cat) => {
-                                            if (!cat.weight) return null;
-                                            const exam = /exam/i.test(cat.name);
-                                            const fill = exam ? palette.acc : mix(palette.r0, palette.ink3, [0.55, 0.3, 0.75, 0.45][shade++ % 4]);
-                                            const rect = (
-                                                <rect key={cat.name} x={x + 0.25} y="0" width={Math.max(cat.weight - 0.5, 0.3)} height="16" rx="1.5" fill={fill} />
-                                            );
-                                            x += cat.weight;
-                                            return rect;
-                                        })}
-                                    </svg>
+                                    <span className={mine ? 'lbl' : 'lbl dim'}>{course.code}</span>
+                                    <div className="mk-bars">
+                                        <div className="strip" role="group" aria-label={segments.map((segment) => `${segment.name} ${segment.weight}%`).join(', ')}>
+                                            {segments.map((segment) => {
+                                                const key = `${course.code}-${segment.name}`;
+                                                const tip = `${segment.name} · ${fmtPct(segment.weight)}`;
+                                                return (
+                                                    <button
+                                                        key={segment.name}
+                                                        type="button"
+                                                        className={`seg${openSeg === key ? ' on' : ''}`}
+                                                        style={{ flexGrow: segment.weight, background: segment.fill }}
+                                                        aria-label={tip}
+                                                        onClick={() => setOpenSeg((current) => (current === key ? null : key))}
+                                                    >
+                                                        <span className="seg-tip">{tip}</span>
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                        {mine ? <div className="cat-line">{segments.map((segment) => segment.name).join(' · ')}</div> : null}
+                                    </div>
                                 </div>
                             );
                         })}
