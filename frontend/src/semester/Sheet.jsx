@@ -90,7 +90,14 @@ export default function Sheet({
                 {variant === 'dialog' ? (
                     <button className="close" type="button" aria-label="Close" onClick={onClose}><Icon name="close" size={18} /></button>
                 ) : null}
-                {title ? <div className="hd"><h2 className="h2" id={titleId} tabIndex={-1} ref={titleRef}>{title}</h2></div> : <h2 id={titleId} className="sr" tabIndex={-1} ref={titleRef}>Dialog</h2>}
+                {title ? (
+                    <div className="hd">
+                        <h2 className="h2" id={titleId} tabIndex={-1} ref={titleRef}>{title}</h2>
+                        {variant === 'sheet' ? (
+                            <button className="close" type="button" aria-label="Close" onClick={onClose}><Icon name="close" size={18} /></button>
+                        ) : null}
+                    </div>
+                ) : <h2 id={titleId} className="sr" tabIndex={-1} ref={titleRef}>Dialog</h2>}
                 {children}
                 {footer ? <div className="ft">{footer}</div> : null}
             </div>

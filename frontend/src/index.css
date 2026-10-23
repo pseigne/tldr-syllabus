@@ -217,6 +217,8 @@ b,strong{font-weight:600}
 .dialog .ft,.sheet .ft{display:flex;gap:8px;justify-content:flex-end;margin-top:22px}
 .sheet{position:fixed;z-index:21;left:0;right:0;bottom:0;background:var(--surface);border-radius:var(--r-xl) var(--r-xl) 0 0;box-shadow:var(--e3);padding:10px 20px 34px;max-height:88vh;overflow:auto}
 .sheet:before{content:"";display:block;width:36px;height:5px;border-radius:3px;background:var(--line-strong);margin:0 auto 14px}
+.sheet .hd .h2{flex:1;min-width:0}
+.sheet .hd .close{margin:0 -8px 0 auto;flex:none}
 .sheet .ft{flex-direction:column-reverse;justify-content:stretch}
 .sheet .ft .pill{width:100%}
 .close{width:44px;height:44px;margin:-10px -10px 0 auto;display:grid;place-items:center;border-radius:var(--r-pill);color:var(--muted)}
