@@ -1,62 +1,34 @@
-import React, { useState } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { useState } from 'react';
+import { Route, Routes } from 'react-router-dom';
 import Layout from './navigation/Layout';
-import Overview from './syllabus-tabs/Overview/Overview'
-import Calendar from './syllabus-tabs/Calendar/Calendar'
-import Staff from './syllabus-tabs/Staff/Staff'
-import Grading from './syllabus-tabs/Grading/Grading'
-import More from './syllabus-tabs/More'
 import AllSyllabiContext from './context/AllSyllabiContext';
-import "./App.css";
-import WhatIfCalc from './syllabus-tabs/What-If Calc/WhatIfCalc';
+import './App.css';
 import Welcome from './Welcome';
-
-// IMPORTANT: You must import the Bootstrap CSS file!
 import 'bootstrap/dist/css/bootstrap.min.css';
 
-
 export default function App() {
+    const [allSyllabi, setAllSyllabi] = useState(() => {
+        const storedSyllabi = localStorage.getItem('syllabus:allSyllabi');
+        if (storedSyllabi) {
+            try {
+                return JSON.parse(storedSyllabi);
+            } catch (error) {
+                console.error('Error parsing stored syllabi:', error);
+            }
+        }
+        return [];
+    });
+    const [, setCurrentSyllabusIndex] = useState(() => Number(localStorage.getItem('syllabus:currentSyllabusIndex')) || 0);
 
-  // Store all loaded syllabi 
-  const [allSyllabi, setAllSyllabi] = useState(() => {
-    const storedSyllabi = localStorage.getItem('syllabus:allSyllabi');
-
-    if (storedSyllabi) {
-      try {
-        return JSON.parse(storedSyllabi);
-      } catch (error) {
-        console.error('Error parsing stored syllabi:', error);
-      }
-    }
-
-    return [];
-  });
-  const [, setCurrentSyllabusIndex] = useState(() => Number(localStorage.getItem('syllabus:currentSyllabusIndex')) || 0)
-
-  const hasSyllabi = allSyllabi.length > 0;
-
-
-
-  return (
-    <AllSyllabiContext.Provider value={{ allSyllabi, setAllSyllabi, setCurrentSyllabusIndex }}>
-
-      {hasSyllabi ?
-        <Routes>
-          {/* The parent route uses the Nav component */}
-          <Route path="/" element={<Layout />}>
-
-            {/* Child routes render inside the <Outlet /> */}
-            <Route index element={<Overview />}/>
-            <Route path="overview" element={<Overview />} />
-            <Route path="calendar" element={ <Calendar />} />
-            <Route path="staff" element={<Staff /> } />
-            <Route path="grading" element={ <Grading /> } />
-            <Route path="what-if" element={<WhatIfCalc />} />
-            <Route path="more" element={<More />} />
-          </Route>
-        </Routes> :
-
-        <Welcome />}
-    </AllSyllabiContext.Provider>
-  )
-};
+    return (
+        <AllSyllabiContext.Provider value={{ allSyllabi, setAllSyllabi, setCurrentSyllabusIndex }}>
+            {allSyllabi.length > 0
+                ? (
+                    <Routes>
+                        <Route path="/*" element={<Layout />} />
+                    </Routes>
+                )
+                : <Welcome />}
+        </AllSyllabiContext.Provider>
+    );
+}

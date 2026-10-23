@@ -68,7 +68,7 @@ export default function UploadSyllabusModal({ show, onHide, onSyllabusAdded }) {
 
             <Modal.Body>
                 <p>PDF only, up to 10 MB and 30 pages. Limited to 3 uploads per day per visitor and 20 total.</p>
-                <p className="small text-muted">Your PDF is sent to the analyzer and OpenAI for processing, then deleted from the server. The analyzed course is saved in this browser. Large original PDFs may only be available until you refresh. Avoid uploading confidential information.</p>
+                <p className="small text-muted">Your PDF is sent to the analyzer for processing, then deleted from the server. The analyzed course is saved in this browser. Large original PDFs may only be available until you refresh. Avoid uploading confidential information.</p>
                 {errorMessage && <Alert variant="warning" role="alert">{errorMessage}</Alert>}
                 <label htmlFor="syllabus-upload" className="form-label">Syllabus PDF</label>
                 <input

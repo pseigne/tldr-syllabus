@@ -1,33 +1,27 @@
-import React from 'react';
-import { Outlet } from 'react-router-dom';
-import Sidebar from './Sidebar/Sidebar';
-import SyllabusNavigationBar from './Sidebar/SyllabusNavigationBar'
-import CourseHeader from './CourseHeader'
+import { useEffect, useMemo, useState } from 'react';
 import { useSyllabi } from '../context/AllSyllabiContext';
+import { ChromeProvider } from '../term/chrome.jsx';
+import { buildTerm } from '../term/buildTerm.js';
+import TermView from '../term/TermView.jsx';
+import Sidebar from './Sidebar/Sidebar';
+import '../term/term.css';
 
 export default function Layout() {
     const { allSyllabi } = useSyllabi();
-    const hasSyllabi = allSyllabi.length > 0;
+    const [dark, setDark] = useState(() => localStorage.getItem('syllabus:theme') === 'dark');
+    const [hovered, setHovered] = useState(null);
+    const term = useMemo(() => buildTerm(allSyllabi), [allSyllabi]);
+
+    useEffect(() => {
+        localStorage.setItem('syllabus:theme', dark ? 'dark' : 'light');
+    }, [dark]);
 
     return (
-        <div className="vh-100 d-flex overflow-hidden">
-            {/* Primary sidebar (left): This will populate with syllabi*/}
-            <Sidebar />
-
-
-            {/* Right pane: secondary top nav + page content */}
-            <div className="d-flex flex-column flex-grow-1" style={{ minWidth: 0 }}>
-                {hasSyllabi && (
-                    <div>
-                        <CourseHeader />
-                        <SyllabusNavigationBar />
-                    </div>
-                )}
-                <main className="flex-grow-1 p-4 overflow-auto">
-                    <Outlet />
-                </main>
-
+        <ChromeProvider value={{ dark, setDark, hovered, setHovered, term }}>
+            <div className={`term-shell${dark ? ' dark' : ''}`} data-theme={dark ? 'dark' : 'light'}>
+                <Sidebar />
+                <TermView />
             </div>
-        </div>
+        </ChromeProvider>
     );
 }
