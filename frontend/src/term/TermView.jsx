@@ -139,6 +139,7 @@ export default function TermView() {
         columnRight: open.columnRight,
         rowTop: open.rowTop,
         rowBottom: open.rowBottom,
+        gridBottom: open.gridBottom,
         boxWidth: open.boxWidth,
         boxHeight: open.boxHeight,
         popWidth: 340,
@@ -201,6 +202,13 @@ export default function TermView() {
                     <h3>Rules, side by side</h3>
                     <p className="s">Read from each syllabus. A dashed box means it doesn’t say.</p>
                     <table className="pol">
+                        <colgroup>
+                            <col className="pol-code" />
+                            <col className="pol-ai" />
+                            <col className="pol-share" />
+                            <col className="pol-share" />
+                            <col className="pol-share" />
+                        </colgroup>
                         <thead>
                             <tr>
                                 <th />

@@ -38,13 +38,13 @@ function anchorFor(label, width, boundsWidth) {
     const roomLeft = label.columnRight - PAD;
     const startFits = width <= roomRight && label.columnLeft >= PAD;
     const endFits = width <= roomLeft;
-    if (startFits && (!endFits || roomRight >= roomLeft)) return 'start';
+    if (startFits) return 'start';
     if (endFits) return 'end';
     return roomRight >= roomLeft ? 'start' : 'end';
 }
 
 export function layoutCallouts({ labels, boundsWidth }) {
-    const ordered = [...labels].sort((a, b) => a.columnLeft - b.columnLeft || a.columnRight - b.columnRight);
+    const ordered = [...labels].sort((a, b) => b.columnLeft - a.columnLeft || b.columnRight - a.columnRight);
     const boxes = ordered.map((label) => {
         const width = estimateLabelWidth(label.text);
         const anchor = anchorFor(label, width, boundsWidth);
@@ -112,6 +112,7 @@ export function placePopover({
     columnRight,
     rowTop,
     rowBottom,
+    gridBottom = rowBottom,
     boxWidth,
     boxHeight = Infinity,
     popWidth = 340,
@@ -130,27 +131,13 @@ export function placePopover({
         return { left: margin, top, width, height: popHeight, flipped: false };
     }
 
-    let left = columnRight + gap;
+    let left = columnLeft;
     let flipped = false;
     if (left + width > boxWidth - margin) {
-        const flippedLeft = columnLeft - gap - width;
-        if (flippedLeft >= margin) {
-            left = flippedLeft;
-            flipped = true;
-        } else {
-            const roomRight = boxWidth - margin - columnRight - gap;
-            const roomLeft = columnLeft - gap - margin;
-            if (roomLeft > roomRight) {
-                left = margin;
-                flipped = true;
-            } else {
-                left = Math.max(margin, boxWidth - margin - width);
-            }
-        }
+        flipped = true;
+        left = columnRight - width;
     }
-    let top = rowTop;
-    if (Number.isFinite(boxHeight) && top + popHeight > boxHeight - margin) {
-        top = Math.max(margin, boxHeight - margin - popHeight);
-    }
+    if (left < margin) left = Math.max(margin, boxWidth - margin - width);
+    const top = gridBottom + gap;
     return { left, top, width, height: popHeight, flipped };
 }

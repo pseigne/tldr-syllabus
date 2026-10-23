@@ -1,4 +1,4 @@
-import { cap, formatLong, spell, utcDate } from './format.js';
+import { cap, formatLong, labelOf, spell, utcDate } from './format.js';
 
 function kindOf(hits) {
     const names = hits.map((hit) => `${hit.item.label || ''} ${hit.item.cat || ''}`.toLowerCase());
@@ -12,10 +12,15 @@ function daySpan(dates) {
     return Math.round((Math.max(...times) - Math.min(...times)) / 86400000) + 1;
 }
 
-function joinAnd(parts) {
-    if (parts.length <= 1) return parts[0] || '';
-    if (parts.length === 2) return `${parts[0]} and ${parts[1]}`;
-    return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+function shortRange(dates) {
+    const sorted = [...dates].sort();
+    const startLabel = labelOf(sorted[0]);
+    const endLabel = labelOf(sorted[sorted.length - 1]);
+    if (startLabel === endLabel) return startLabel;
+    const startMonth = startLabel.slice(0, startLabel.lastIndexOf(' '));
+    const endMonth = endLabel.slice(0, endLabel.lastIndexOf(' '));
+    if (startMonth === endMonth) return `${startLabel}\u2013${endLabel.slice(endMonth.length + 1)}`;
+    return `${startLabel}\u2013${endLabel}`;
 }
 
 function describe(week, hits) {
@@ -28,22 +33,10 @@ function describe(week, hits) {
     });
     const span = daySpan(dates);
     const when = span === 1 ? 'on the same day' : `in ${spell(span)} days`;
-    const sameFinal = kind.many === 'finals' && dates.length === 1;
-    const groups = [];
-    hits.forEach((hit) => {
-        let group = groups.find((entry) => entry.date === hit.item.date);
-        if (!group) {
-            group = { date: hit.item.date, codes: [] };
-            groups.push(group);
-        }
-        if (!group.codes.includes(hit.course.code)) group.codes.push(hit.course.code);
-    });
-    groups.sort((a, b) => a.date.localeCompare(b.date));
-    const parts = groups.map((group) => `${formatLong(group.date)} (${group.codes.join(', ')})`);
-    const annotation = sameFinal
+    const annotation = span === 1
         ? `${cap(spell(count))} ${noun} on ${formatLong(dates[0])}`
-        : `${cap(spell(count))} ${noun}: ${joinAnd(parts)}`;
-    const phone = sameFinal
+        : `${cap(spell(count))} ${noun} in ${spell(span)} days, ${shortRange(dates)}`;
+    const phone = span === 1
         ? `↑ ${cap(spell(count))} ${noun} on ${formatLong(dates[0])}`
         : `↑ ${cap(spell(count))} ${noun} ${when}`;
     return {

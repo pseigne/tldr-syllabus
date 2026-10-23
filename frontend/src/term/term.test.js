@@ -45,7 +45,7 @@ test('collision callouts are written from the real exam dates', () => {
     const midterms = found.find((entry) => entry.week.label === 'Mar 9');
     const finals = found.find((entry) => entry.annotation.includes('final'));
     assert.ok(midterms);
-    assert.equal(midterms.annotation, 'Three midterms: Tue, Mar 10 (ECON 695, ENGL 360) and Thu, Mar 12 (CS571)');
+    assert.equal(midterms.annotation, 'Three midterms in three days, Mar 10\u201312');
     assert.equal(midterms.headline, 'The week of Mar 9 holds three midterms in three days');
     assert.equal(midterms.phone, '↑ Three midterms in three days');
     assert.ok(finals);
@@ -134,10 +134,12 @@ test('callouts sit on their own columns, clear the week labels, and share a line
     const finals = layout.placements.find((placement) => placement.id === 'Apr 27');
     const marLabel = labels.find((label) => label.id === 'Mar 9');
     const finalsLabel = labels.find((label) => label.id === 'Apr 27');
+    assert.equal(layout.lineCount, 1);
+    assert.equal(mar.y, finals.y);
     assert.equal(mar.anchor, 'start');
     assert.equal(mar.x, marLabel.columnLeft);
-    assert.equal(finals.anchor, 'end');
-    assert.equal(finals.x, finalsLabel.columnRight);
+    assert.equal(finals.anchor, 'start');
+    assert.equal(finals.x, finalsLabel.columnLeft);
     layout.placements.forEach((placement, index) => {
         layout.placements.slice(index + 1).forEach((other) => {
             assert.equal(boxesOverlap(placement, other), false);
@@ -157,44 +159,70 @@ test('callouts sit on their own columns, clear the week labels, and share a line
 
     const crowded = layoutCallouts({
         labels: [
-            { id: 'a', text: 'Three midterms: Tue, Mar 10 (ECON 695, ENGL 360) and Thu, Mar 12 (CS571)', columnLeft: 120, columnRight: 170 },
-            { id: 'b', text: 'Two finals on Sun, May 3', columnLeft: 360, columnRight: 420 },
+            { id: 'left', text: 'A long note that runs across the middle of the chart', columnLeft: 80, columnRight: 140 },
+            { id: 'right', text: 'Another long note that also runs across', columnLeft: 300, columnRight: 360 },
         ],
         boundsWidth: 640,
     });
+    const leftCallout = crowded.placements.find((placement) => placement.id === 'left');
+    const rightCallout = crowded.placements.find((placement) => placement.id === 'right');
     assert.ok(crowded.lineCount >= 2);
-    assert.equal(boxesOverlap(crowded.placements[0], crowded.placements[1]), false);
+    assert.ok(leftCallout.y < rightCallout.y);
+    assert.equal(boxesOverlap(leftCallout, rightCallout), false);
 
     const empty = layoutCallouts({ labels: [], boundsWidth: 900 });
     assert.equal(empty.lineCount, 0);
     assert.ok(empty.cellTop < 40);
 });
 
-test('the popover sits beside its column and flips before it covers a row on a phone', () => {
+test('the desktop popover sits below the grid and flips at the right edge', () => {
+    const cells = [
+        { left: 400, top: 90, right: 452, bottom: 144 },
+        { left: 400, top: 150, right: 452, bottom: 188 },
+    ];
+    const ring = { left: 398, top: 78, right: 454, bottom: 194 };
+    const gridBottom = 250;
     const mid = placePopover({
         columnLeft: 400,
-        columnRight: 460,
-        rowTop: 80,
-        rowBottom: 134,
-        boxWidth: 1000,
+        columnRight: 452,
+        rowTop: 90,
+        rowBottom: 144,
+        gridBottom,
+        boxWidth: 1060,
         popWidth: 340,
-        popHeight: 180,
+        popHeight: 210,
     });
+    const midBox = { left: mid.left, top: mid.top, right: mid.left + mid.width, bottom: mid.top + mid.height };
     assert.equal(mid.flipped, false);
-    assert.ok(mid.left >= 460);
+    assert.equal(mid.left, 400);
     assert.equal(mid.width, 340);
-
-    const edge = placePopover({
-        columnLeft: 700,
-        columnRight: 760,
-        rowTop: 80,
-        rowBottom: 134,
-        boxWidth: 1000,
-        popWidth: 340,
-        popHeight: 180,
+    assert.ok(mid.top >= gridBottom);
+    [...cells, ring].forEach((obstacle) => {
+        assert.equal(boxesOverlap(midBox, obstacle), false);
     });
+
+    const edgeCells = [
+        { left: 900, top: 90, right: 960, bottom: 144 },
+        { left: 900, top: 150, right: 960, bottom: 188 },
+    ];
+    const edgeRing = { left: 898, top: 78, right: 962, bottom: 194 };
+    const edge = placePopover({
+        columnLeft: 900,
+        columnRight: 960,
+        rowTop: 90,
+        rowBottom: 144,
+        gridBottom,
+        boxWidth: 1060,
+        popWidth: 340,
+        popHeight: 210,
+    });
+    const edgeBox = { left: edge.left, top: edge.top, right: edge.left + edge.width, bottom: edge.top + edge.height };
     assert.equal(edge.flipped, true);
-    assert.ok(edge.left + edge.width <= 700);
+    assert.equal(edge.left, 960 - 340);
+    assert.ok(edge.top >= gridBottom);
+    [...edgeCells, edgeRing].forEach((obstacle) => {
+        assert.equal(boxesOverlap(edgeBox, obstacle), false);
+    });
 
     const phone = placePopover({
         columnLeft: 20,

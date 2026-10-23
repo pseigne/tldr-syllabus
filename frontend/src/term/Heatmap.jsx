@@ -33,11 +33,14 @@ export default function Heatmap({ term, selectedIndex, hoveredCode, palette, pho
     const openFrom = (event, week) => {
         const bounds = box.current.getBoundingClientRect();
         const rect = event.currentTarget.getBoundingClientRect();
+        const chart = box.current.querySelector('.ghost-row') || box.current.querySelector('svg');
+        const chartBottom = chart.getBoundingClientRect().bottom - bounds.top;
         onOpen(week, {
             columnLeft: rect.left - bounds.left,
             columnRight: rect.right - bounds.left,
             rowTop: rect.top - bounds.top,
             rowBottom: rect.bottom - bounds.top,
+            gridBottom: chartBottom,
             boxWidth: bounds.width,
             boxHeight: bounds.height,
         });
@@ -112,19 +115,20 @@ function Desktop({ rows, term, found, width, palette, hatchId, selectedCode, hov
             {found.map((callout) => {
                 const placement = placed.get(callout.week.n);
                 const last = rows.length - 1;
+                const ringTop = top - 3;
                 const stemTop = placement.bottom + 2;
-                const stemBottom = layout.weekLabelTop - layout.clearance;
-                const stemBlocked = layout.placements.some((other) => (
+                const blocker = layout.placements.find((other) => (
                     other.id !== placement.id
-                    && placement.center > other.left
-                    && placement.center < other.right
-                    && other.top < stemBottom
+                    && placement.x > other.left
+                    && placement.x < other.right
+                    && other.top < ringTop
                     && other.bottom > stemTop
                 ));
+                const stemBottom = blocker ? Math.min(ringTop, blocker.top - 2) : ringTop;
                 return (
                     <g key={callout.week.n}>
-                        {stemTop + 4 < stemBottom && !stemBlocked ? (
-                            <line x1={placement.center} x2={placement.center} y1={stemTop} y2={stemBottom} stroke={palette.ink} strokeWidth="1" />
+                        {stemBottom > stemTop + 4 ? (
+                            <line x1={placement.x} x2={placement.x} y1={stemTop} y2={stemBottom} stroke={palette.ink} strokeWidth="1" />
                         ) : null}
                         <text className="ann" x={placement.x} y={placement.y} textAnchor={placement.anchor} fontSize="15" fill={palette.ink}>
                             {callout.annotation}

@@ -361,14 +361,28 @@
 
 .pol {
   border-collapse: collapse;
+  table-layout: fixed;
   width: 100%;
   font-size: 13.5px;
+}
+
+.pol-code {
+  width: 78px;
+}
+
+.pol-ai {
+  width: 34%;
+}
+
+.pol-share {
+  width: calc((100% - 34% - 78px) / 3);
 }
 
 .pol th {
   font-weight: 500;
   color: var(--ink3);
   text-align: left;
+  vertical-align: top;
   padding: 0 10px 8px 0;
   font-size: 12px;
 }
@@ -380,30 +394,9 @@
   line-height: 1.35;
 }
 
-.pol th:nth-child(2),
-.pol td:nth-child(2) {
-  width: 99%;
-}
-
 .pol td:first-child {
   font-weight: 600;
   white-space: nowrap;
-  width: 1%;
-}
-
-.pol th:first-child {
-  white-space: nowrap;
-  width: 1%;
-}
-
-.pol th:nth-child(n + 3) {
-  white-space: nowrap;
-  min-width: 96px;
-}
-
-.pol td:nth-child(n + 3) {
-  width: 1%;
-  min-width: 96px;
 }
 
 .pol tr.me td {
@@ -412,6 +405,7 @@
 
 .ns {
   display: inline-block;
+  vertical-align: top;
   border: 1px dashed var(--hatch);
   border-radius: 6px;
   padding: 1px 7px;
@@ -693,6 +687,16 @@
   .ghost-row {
     width: 100%;
     margin-left: 0;
+  }
+
+  .pol {
+    table-layout: auto;
+  }
+
+  .pol-code,
+  .pol-ai,
+  .pol-share {
+    width: auto;
   }
 
   .pol thead {
