@@ -1,25 +1,22 @@
 import React from "react";
 import { Card, Table } from "react-bootstrap";
 
+function formatBound(value) {
+    if (value === null || value === undefined || value === '') return null;
+    return `${value}%`;
+}
+
 export function GradingScaleCard({ gradeCutoffs }) {
-    if (!gradeCutoffs || gradeCutoffs.length === 0) return null;
-
-    const formatPercent = (percent) => {
-        return `${percent}%`;
-    };
-
-    // Helper to format the max percent to match the 93.99% style in your design
-    const formatMaxPercent = (maxPercent, grade) => {
-        if (grade === 'A' || maxPercent === 100) {
-            return '100%';
-        }
-
-        if (Number.isInteger(maxPercent)) {
-            return `${(maxPercent - 0.01).toFixed(2)}%`;
-        }
-
-        return formatPercent(maxPercent);
-    };
+    if (!gradeCutoffs || gradeCutoffs.length === 0) {
+        return (
+            <Card>
+                <Card.Body className="p-4 p-md-5">
+                    <Card.Title className="h4 mb-4">Grading Scale</Card.Title>
+                    <p className="mb-0 text-muted">No letter-grade scale in this syllabus.</p>
+                </Card.Body>
+            </Card>
+        );
+    }
 
     return (
         <Card>
@@ -61,7 +58,7 @@ export function GradingScaleCard({ gradeCutoffs }) {
 
                                     {/* Percentage Range */}
                                     <td className={`px-3 py-2 align-middle fw-semibold text-dark ${isLastRow ? 'border-bottom-0' : ''}`}>
-                                        {formatPercent(cutoff.min_percent)} - {formatMaxPercent(cutoff.max_percent, cutoff.letter_grade)}
+                                        {formatBound(cutoff.min_percent) ?? '—'}{cutoff.max_percent === null || cutoff.max_percent === undefined ? ' and up' : ` – ${formatBound(cutoff.max_percent)}`}
                                     </td>
                                 </tr>
                             );

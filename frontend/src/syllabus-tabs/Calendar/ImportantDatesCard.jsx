@@ -6,9 +6,10 @@ export function ImportantDatesCard(props) {
     const importantDates = props.importantDates ?? [];
 
     const formatDate = (dateIso) => {
-        // Appending T00:00:00 forces it to local time as we discussed!
-        const date = new Date(dateIso + 'T00:00:00');
-        return date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+        if (!dateIso || !/^\d{4}-\d{2}-\d{2}$/.test(dateIso)) return null;
+        const date = new Date(`${dateIso}T00:00:00`);
+        if (Number.isNaN(date.getTime())) return null;
+        return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
     };
 
     return (
@@ -28,20 +29,27 @@ export function ImportantDatesCard(props) {
                             </tr>
                         </thead>
                         <tbody>
-                            {importantDates.map((item, index) => (
+                            {importantDates.map((item, index) => {
+                                const dateLabel = formatDate(item.date_iso);
+                                return (
                                 <tr key={`${item.event}-${index}`}>
                                     <td className="fw-medium">{item.event}</td>
-                                    <td>{formatDate(item.date_iso)}</td>
+                                    <td>{dateLabel ?? item.date_text ?? "Date not listed"}</td>
                                     <td className="text-end">
-                                        <AddToCalendar
-                                            event={item.event}
-                                            date={item.date_iso}
-                                            variant="primary" 
-                                            buttonText="Add" 
-                                        />
+                                        {dateLabel ? (
+                                            <AddToCalendar
+                                                event={item.event}
+                                                date={item.date_iso}
+                                                variant="primary"
+                                                buttonText="Add"
+                                            />
+                                        ) : (
+                                            <span className="text-muted">Not listed</span>
+                                        )}
                                     </td>
                                 </tr>
-                            ))}
+                                );
+                            })}
                         </tbody>
                     </Table>
                 )}

@@ -17,27 +17,15 @@ function formatPercent(value) {
 
 function getPercentRows(items) {
     const hasExplicitWeights = items.some((item) => getNumber(item?.weight_percentage) !== null);
-
-    if (hasExplicitWeights) {
-        return items.map((item) => ({
-            ...item,
-            percent: getNumber(item?.weight_percentage) ?? 0
-        }));
-    }
-
-    const totalPoints = items.reduce((sum, item) => {
-        const points = getNumber(item?.total_points);
-        return sum + (points ?? 0);
-    }, 0);
+    const totalPoints = items.reduce((sum, item) => sum + (getNumber(item?.total_points) ?? 0), 0);
 
     return items.map((item) => {
-        const points = getNumber(item?.total_points) ?? 0;
-        const percent = totalPoints > 0 ? (points / totalPoints) * 100 : 0;
-
-        return {
-            ...item,
-            percent
-        };
+        const stated = getNumber(item?.weight_percentage);
+        if (stated !== null) return { ...item, percent: stated };
+        if (!hasExplicitWeights && totalPoints > 0 && getNumber(item?.total_points) !== null) {
+            return { ...item, percent: (getNumber(item.total_points) / totalPoints) * 100 };
+        }
+        return { ...item, percent: null };
     });
 }
 
@@ -58,18 +46,18 @@ export function GradeOverviewCard({ gradeMakeup, gradingScheme }) {
                         <Col xs={12} lg={5}>
                             <h3 className="h6 mb-3 text-secondary">Distribution</h3>
                             {rows.map((item, index) => {
-                                const percent = Math.max(0, Math.min(item.percent, 100));
                                 const label = item.assignment_category ?? 'Uncategorized';
+                                const missing = item.percent === null;
 
                                 return (
                                     <div key={`${label}-${index}`} className={index < rows.length - 1 ? 'mb-3' : ''}>
                                         <div className="d-flex justify-content-between align-items-end mb-2">
                                             <span className="fw-semibold text-dark">{label}</span>
-                                            <span style={{ color: '#1f5be6', fontWeight: 700 }}>
-                                                {formatPercent(percent)}
+                                            <span style={{ color: missing ? '#686B72' : '#1f5be6', fontWeight: 700 }}>
+                                                {missing ? 'weight not listed' : formatPercent(item.percent)}
                                             </span>
                                         </div>
-                                        {progressBar(percent)}
+                                        {missing ? null : progressBar(Math.max(0, Math.min(item.percent, 100)))}
                                     </div>
                                 );
                             })}

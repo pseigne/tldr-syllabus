@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Alert, Card, Form, Table } from "react-bootstrap";
 import { useCurrentSyllabus } from "../../context/AllSyllabiContext";
 import progressBar from "../Components/reusable/ProgressBar";
@@ -22,13 +22,13 @@ function getAssignmentRows(gradeMakeup) {
     }, 0);
 
     return items.map((item, index) => {
-        let weight = 0;
+        let weight = null;
 
         if (hasExplicitWeights) {
-            weight = getNumber(item?.weight_percentage) ?? 0;
+            weight = getNumber(item?.weight_percentage);
         } else if (totalPoints > 0) {
-            const points = getNumber(item?.total_points) ?? 0;
-            weight = (points / totalPoints) * 100;
+            const points = getNumber(item?.total_points);
+            weight = points === null ? null : (points / totalPoints) * 100;
         }
 
         return {
@@ -42,20 +42,34 @@ function getAssignmentRows(gradeMakeup) {
 }
 
 function getLetterGrade(percent, gradeCutoffs) {
-    if (!Array.isArray(gradeCutoffs)) {
+    if (!Array.isArray(gradeCutoffs) || percent === null) {
         return null;
     }
 
-    return gradeCutoffs.find((cutoff) => {
-        const min = getNumber(cutoff.min_percent);
-        const max = getNumber(cutoff.max_percent);
+    const ranked = gradeCutoffs
+        .map((cutoff) => ({
+            letter: cutoff.letter_grade,
+            min: getNumber(cutoff.min_percent),
+            max: getNumber(cutoff.max_percent)
+        }))
+        .filter((cutoff) => cutoff.letter && cutoff.min !== null)
+        .sort((a, b) => b.min - a.min);
 
-        if (min === null || max === null) {
-            return false;
-        }
+    for (let index = 0; index < ranked.length; index += 1) {
+        const cutoff = ranked[index];
+        const higher = ranked[index - 1] ?? null;
+        if (percent + 1e-9 < cutoff.min) continue;
+        if (cutoff.max === null) return cutoff.letter;
+        const sharesBoundary = higher && Math.abs(cutoff.max - higher.min) < 0.051;
+        if (sharesBoundary || percent <= cutoff.max + 1e-9) return cutoff.letter;
+        if (higher && percent < higher.min) return null;
+    }
 
-        return percent >= min && percent <= max;
-    })?.letter_grade ?? null;
+    return null;
+}
+
+function isBlankScore(value) {
+    return value === undefined || value === null || String(value).trim() === "" || isNaInput(value);
 }
 
 function formatPercent(value) {
@@ -92,13 +106,6 @@ function getTargetGradeOptions(gradeCutoffs) {
         .sort((a, b) => b.minPercent - a.minPercent);
 }
 
-function getDefaultScores(assignmentRows) {
-    return assignmentRows.reduce((defaults, _row, index) => {
-        defaults[index] = "100";
-        return defaults;
-    }, {});
-}
-
 export default function WhatIfCalculator() {
     const currentSyllabus = useCurrentSyllabus();
     const [scores, setScores] = useState({});
@@ -112,61 +119,49 @@ export default function WhatIfCalculator() {
         return getTargetGradeOptions(currentSyllabus?.grade_cutoffs);
     }, [currentSyllabus]);
 
-    useEffect(() => {
-        setScores(getDefaultScores(assignmentRows));
-    }, [assignmentRows]);
-
-    useEffect(() => {
-        setDesiredGrade(targetGradeOptions[0]?.label ?? "");
-    }, [targetGradeOptions]);
+    const selectedGrade = targetGradeOptions.some((option) => option.label === desiredGrade)
+        ? desiredGrade
+        : (targetGradeOptions[0]?.label ?? "");
 
     if (!currentSyllabus) {
         return <h1>No syllabus available</h1>;
     }
 
-    const totalWeight = assignmentRows.reduce((sum, row) => {
-        return sum + row.weight;
-    }, 0);
-
-    const naIndexes = assignmentRows.reduce((indexes, row, index) => {
-        if (isNaInput(scores[index])) {
-            indexes.push(index);
-        }
-
+    const scoredIndexes = assignmentRows.reduce((indexes, row, index) => {
+        if (row.weight === null || isBlankScore(scores[index])) return indexes;
+        if (getNumber(scores[index]) === null) return indexes;
+        indexes.push(index);
         return indexes;
     }, []);
 
-    const knownContribution = assignmentRows.reduce((sum, row, index) => {
-        if (isNaInput(scores[index])) {
-            return sum;
-        }
+    const naIndexes = assignmentRows.reduce((indexes, row, index) => {
+        if (row.weight === null || !isBlankScore(scores[index])) return indexes;
+        indexes.push(index);
+        return indexes;
+    }, []);
 
-        const score = getNumber(scores[index]) ?? 0;
-        return sum + score * row.weight;
-    }, 0);
-
-    const remainingWeight = naIndexes.reduce((sum, index) => {
+    const enteredWeight = scoredIndexes.reduce((sum, index) => {
         return sum + assignmentRows[index].weight;
     }, 0);
 
-    const whatIfGrade = totalWeight > 0
-        ? assignmentRows.reduce((sum, row, index) => {
-            if (isNaInput(scores[index])) {
-                return sum;
-            }
+    const knownContribution = scoredIndexes.reduce((sum, index) => {
+        return sum + getNumber(scores[index]) * assignmentRows[index].weight;
+    }, 0);
 
-            const score = getNumber(scores[index]) ?? 0;
-            return sum + score * row.weight;
-        }, 0) / totalWeight
-        : null;
+    const remainingWeight = naIndexes.reduce((sum, index) => {
+        return sum + (assignmentRows[index].weight ?? 0);
+    }, 0);
+
+    const whatIfGrade = enteredWeight > 0 ? knownContribution / enteredWeight : null;
 
     const letterGrade = whatIfGrade !== null
         ? getLetterGrade(whatIfGrade, currentSyllabus.grade_cutoffs)
         : null;
 
-    const desiredCutoff = targetGradeOptions.find((option) => option.label === desiredGrade) ?? null;
+    const desiredCutoff = targetGradeOptions.find((option) => option.label === selectedGrade) ?? null;
+    const countedWeight = enteredWeight + remainingWeight;
     const neededScoreForNa = desiredCutoff && remainingWeight > 0
-        ? ((desiredCutoff.minPercent * totalWeight) - knownContribution) / remainingWeight
+        ? Math.ceil((((desiredCutoff.minPercent * countedWeight) - knownContribution) / remainingWeight) * 10 - 1e-9) / 10
         : null;
     const hasNaInputs = naIndexes.length > 0;
 
@@ -215,7 +210,7 @@ export default function WhatIfCalculator() {
                         {currentSyllabus.course_code}: {currentSyllabus.course_title}
                     </Card.Title>
                     <p className="text-secondary mb-0">
-                        Enter possible percentage scores to estimate your overall course grade. <br />Enter "NA" for any assignments that have not been graded yet.
+                        Enter a score to see your grade. Blank parts don't count as zero.
                     </p>
                 </Card.Body>
             </Card>
@@ -251,24 +246,35 @@ export default function WhatIfCalculator() {
                                             </td>
                                             <td>
                                                 <div style={{ minWidth: "140px" }}>
-                                                    <div className="mb-2 fw-semibold text-dark">
-                                                        {formatPercent(row.weight)}
-                                                    </div>
-                                                    {progressBar(clampPercent(row.weight))}
+                                                    {row.weight === null ? (
+                                                        <div className="mb-2 text-secondary">weight not listed</div>
+                                                    ) : (
+                                                        <>
+                                                            <div className="mb-2 fw-semibold text-dark">
+                                                                {formatPercent(row.weight)}
+                                                            </div>
+                                                            {progressBar(clampPercent(row.weight))}
+                                                        </>
+                                                    )}
                                                 </div>
                                             </td>
                                             <td style={{ maxWidth: "220px" }}>
+                                                <Form.Label className="visually-hidden" htmlFor={`score-${row.id}`}>
+                                                    {row.title} score
+                                                </Form.Label>
                                                 <Form.Control
+                                                    id={`score-${row.id}`}
                                                     type="text"
                                                     inputMode="decimal"
-                                                    placeholder=""
+                                                    placeholder="Score"
+                                                    aria-label={`${row.title} score`}
                                                     value={scores[index] ?? ""}
                                                     onChange={(e) => handleScoreChange(index, e.target.value)}
                                                 />
                                             </td>
                                             {hasNaInputs ? (
                                                 <td>
-                                                    {isNaInput(scores[index]) && neededScoreForNa !== null ? (
+                                                    {isBlankScore(scores[index]) && neededScoreForNa !== null ? (
                                                         <div style={{ minWidth: "140px" }}>
                                                             <div className="mb-2 fw-semibold text-dark">
                                                                 {formatPercent(Math.max(0, neededScoreForNa))}
@@ -293,7 +299,8 @@ export default function WhatIfCalculator() {
 
                                     <Form.Group className="mx-auto mb-3" style={{ maxWidth: "240px" }}>
                                         <Form.Select
-                                            value={desiredGrade}
+                                            value={selectedGrade}
+                                            aria-label="Desired grade"
                                             onChange={(e) => setDesiredGrade(e.target.value)}
                                         >
                                             {targetGradeOptions.map((option) => (
@@ -310,7 +317,7 @@ export default function WhatIfCalculator() {
                                         </p>
                                     ) : neededScoreForNa > 100 ? (
                                         <p className="mb-0 text-secondary">
-                                            You would need more than 100% on the assignments marked <strong>NA</strong> to reach <strong>{desiredGrade}</strong>.
+                                            You would need more than 100% on the blank parts to reach <strong>{selectedGrade}</strong>.
                                         </p>
                                     ) : (
                                         <>
@@ -318,7 +325,7 @@ export default function WhatIfCalculator() {
                                                 {progressBar(clampPercent(neededScoreForNa))}
                                             </div>
                                             <p className="mb-0 text-secondary">
-                                                To earn at least <strong>{desiredGrade}</strong>, score at least <strong>{formatPercent(Math.max(0, neededScoreForNa))}</strong> on each assignment marked <strong>NA</strong>.
+                                                To earn at least <strong>{selectedGrade}</strong>, score at least <strong>{formatPercent(Math.max(0, neededScoreForNa))}</strong> on each blank part.
                                             </p>
                                         </>
                                     )}
