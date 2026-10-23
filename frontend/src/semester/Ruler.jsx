@@ -46,10 +46,10 @@ export function MiniRuler({ term, today, marks }) {
     const todayFraction = fractionForDate(term, today);
     return (
         <div className="mini" aria-hidden="true">
-            <Ticks count={term.count} compact />
             {term.rows.filter((row) => row.isBreak).map((row) => (
                 <b key={row.week} style={{ left: `${((row.week - 1) / term.count) * 100}%`, width: `${100 / term.count}%` }} />
             ))}
+            <Ticks count={term.count} compact />
             {marks.map((mark) => <s key={`${mark.event}-${mark.date_iso}`} style={{ left: `${mark.fraction * 100}%` }} />)}
             {todayFraction !== null && todayFraction >= 0 && todayFraction <= 1 ? <u style={{ left: `${todayFraction * 100}%` }} /> : null}
         </div>

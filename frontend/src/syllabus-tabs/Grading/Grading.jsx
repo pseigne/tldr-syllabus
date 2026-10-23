@@ -86,7 +86,7 @@ export default function Grades() {
                         {source ? <> · <PageRef source={source} onOpen={() => openPart(parts.find((part) => part.source === source) || parts[0])} /></> : null}
                     </p>
                 </div>
-                <div style={{ gridColumn: '1 / -1', marginTop: 12 }}>
+                <div className="scale-hold">
                     {letters.length ? <GradeScale current={result.current} letter={result.currentLetter} min={result.empty ? null : result.min} max={result.empty ? null : result.max} cutoffs={letters} /> : <p className="tile-empty">No letter-grade scale in this syllabus</p>}
                 </div>
             </section>

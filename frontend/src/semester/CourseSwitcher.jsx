@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { dayDiff, relativeLabel, sentenceEvent } from '../lib/format.js';
+import { dayDiff, relativeLabel, sentenceEvent, shortCode } from '../lib/format.js';
 import { todayFor, viewCourse } from '../lib/courseView.js';
 import { Icon } from './Icons.jsx';
 import Sheet from './Sheet.jsx';
@@ -40,7 +40,7 @@ export default function CourseSwitcher({
         >
             {course ? (
                 <>
-                    <p className="h3">Remove {course.course_code} from this browser?</p>
+                    <p className="h3">Remove {shortCode(course.course_code)} from this browser?</p>
                     <p className="small" style={{ marginTop: 8 }}>
                         Your what-if scores and term dates for it go too. {course.is_demo
                             ? 'You can add the demo courses back from the welcome screen.'
@@ -52,14 +52,14 @@ export default function CourseSwitcher({
                     {courses.map((item) => {
                         return (
                             <div key={item.id} className={`course${item.id === currentId ? ' on' : ''}`}>
-                                <button type="button" onClick={() => onPick(item)} style={{ display: 'contents' }}>
-                                    <span className="code">{item.course_code}</span>
+                                <button type="button" className="course-main" onClick={() => onPick(item)}>
+                                    <span className="code">{shortCode(item.course_code)}</span>
                                     <span>
                                         <span>{item.course_title}</span>
-                                        <span className="meta" style={{ display: 'block', color: 'var(--muted)', fontSize: 12 }}>{nextLine(item)}</span>
+                                        <span className="meta">{nextLine(item)}</span>
                                     </span>
                                 </button>
-                                <button type="button" className="ibtn" aria-label={`Options for ${item.course_code}`} onClick={() => setPending(item.id)}>
+                                <button type="button" className="ibtn" aria-label={`Options for ${shortCode(item.course_code)}`} onClick={() => setPending(item.id)}>
                                     <Icon name="more" />
                                 </button>
                             </div>

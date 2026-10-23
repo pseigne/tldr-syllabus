@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { demoCourses, useSyllabi } from './context/AllSyllabiContext.jsx';
 import { limitsSentence } from './functions/uploadSyllabus.js';
-import { dayDiff, relativeLabel, schoolName, sentenceEvent, termPhrase } from './lib/format.js';
+import { dayDiff, flagLabel, schoolName, shortCode, termPhrase } from './lib/format.js';
 import { todayFor, viewCourse } from './lib/courseView.js';
 import { MiniRuler } from './semester/Ruler.jsx';
 import UploadSheet from './semester/UploadSheet.jsx';
@@ -43,16 +43,23 @@ export default function Welcome() {
                         const view = viewCourse(course, today);
                         const next = view.next;
                         const days = next ? dayDiff(today, next.date) : null;
+                        const upcoming = next && days !== null && days >= 0;
+                        let nextLabel = 'No dated deadlines in this syllabus';
+                        if (upcoming) {
+                            const name = flagLabel(next.event);
+                            if (days === 0) nextLabel = `${name} today`;
+                            else if (days === 1) nextLabel = `${name} tomorrow`;
+                            else nextLabel = `${name} in ${days} days`;
+                        }
                         return (
-                            <button key={course.id} type="button" className="course course-hit" onClick={() => addDemo(course)}>
-                                <span className="code">{course.course_code}</span>
-                                <span>
-                                    <span>{course.course_title}</span>
+                            <button key={course.id} type="button" className="demo-row" onClick={() => addDemo(course)}>
+                                <span className="code">{shortCode(course.course_code)}</span>
+                                <span className="name-block">
+                                    <span className="name">{course.course_title}</span>
                                     <span className="meta">{[schoolName(course.university_name), termPhrase(course)].filter(Boolean).join(' · ')}</span>
-                                    <span className="meta">{next ? `${sentenceEvent(next.event)} in ${relativeLabel(days)}` : 'No dated deadlines'}</span>
                                 </span>
-                                <span style={{ width: 120 }} aria-hidden="true"><MiniRuler term={view.term} today={today} marks={view.marks} /></span>
-                                <span className="sr">{next ? `${sentenceEvent(next.event)} in ${relativeLabel(days)}` : 'No dated deadlines'}</span>
+                                <span className="next">{nextLabel}</span>
+                                <span className="ruler-slot" aria-hidden="true"><MiniRuler term={view.term} today={today} marks={view.marks} /></span>
                             </button>
                         );
                     })}

@@ -75,10 +75,13 @@ export default function Staff() {
                         </div>
                     )) : <p className="tile-empty">No instructors listed.</p>}
                 </Section>
-                <Section title="Teaching assistants">
+            </div>
+            <div className="col-side">
+                <Section title="Teaching assistants" action={<PageRef source={assistants[0]?.source} onOpen={() => assistants[0] && open(assistants[0])} />}>
                     <p className="small">{assistants.some((person) => person.officeHours) ? null : "Office hours for TAs aren't in the syllabus."}</p>
                     {assistants.map((person) => <Person key={person.name} person={person} copied={copied === person.email} onCopy={copy} onOpen={open} />)}
                     {other.map((person) => <Person key={person.name} person={person} copied={copied === person.email} onCopy={copy} onOpen={open} />)}
+                    {!assistants.length && !other.length ? <p className="tile-empty">No teaching assistants listed.</p> : null}
                 </Section>
             </div>
             <p className="sr" aria-live="polite">{status}</p>

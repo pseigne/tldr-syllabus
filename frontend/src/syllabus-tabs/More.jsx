@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useSyllabi } from '../context/AllSyllabiContext.jsx';
-import { hasPlaceholderSources, resourceGroups } from '../lib/format.js';
+import { hasPlaceholderSources, resourceGroups, sentenceCase } from '../lib/format.js';
 import { PageRef, PlaceholderFoot, Section } from '../semester/Section.jsx';
 import SourceSheet from '../semester/SourceSheet.jsx';
 import { usePhone, useTheme } from '../semester/useTheme.js';
@@ -21,7 +21,7 @@ export default function More() {
                 <Section title="Policies" action={<span className="badge est">summarized</span>}>
                     {(course.policies || []).map((policy) => (
                         <article key={policy.policy_name} className="pol">
-                            <h4>{policy.policy_name}<PageRef source={policy.source} onOpen={() => open(policy.policy_name, policy.summary, policy.source, policy.policy_name)} /></h4>
+                            <h4>{sentenceCase(policy.policy_name)}<PageRef source={policy.source} onOpen={() => open(sentenceCase(policy.policy_name), policy.summary, policy.source, policy.policy_name)} /></h4>
                             <p>{course.user?.edits?.[policy.policy_name] || policy.summary}</p>
                         </article>
                     ))}

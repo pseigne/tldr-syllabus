@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { formatShort } from '../lib/format.js';
+import { formatRange, formatShort } from '../lib/format.js';
 import { addDays, mondayOf, parseISODate, weekContaining, buildTerm } from '../lib/weeks.js';
 import { groupSections } from '../lib/format.js';
 import Sheet from './Sheet.jsx';
@@ -22,7 +22,7 @@ export default function SetTermDates({ course, phone, onClose, onSave }) {
         const weekStart = addDays(monday, (listed - 1) * 7);
         const weekEnd = addDays(weekStart, 6);
         if (actual === listed) {
-            return `With a ${formatShort(first)} start, Week ${listed} is ${formatShort(weekStart).replace(/^...?, /, '')}–${weekEnd.getDate()}, which matches the ${anchor.event.toLowerCase()} on ${formatShort(anchorDate)}.`;
+            return `With a ${formatShort(first)} start, Week ${listed} is ${formatRange(weekStart, weekEnd)}, which matches the ${anchor.event.toLowerCase()} on ${formatShort(anchorDate)}.`;
         }
         return `With these dates the ${anchor.event.toLowerCase()} (${formatShort(anchorDate)}) falls in Week ${actual}, but the syllabus lists it in Week ${listed}. Double-check the first day.`;
     }, [anchor, end, start]);

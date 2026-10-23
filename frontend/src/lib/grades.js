@@ -1,5 +1,7 @@
 /** Honest grade math. Empty scores are not zero, and a missing weight is not 0%. */
 
+import { sentenceCase } from './format.js';
+
 export function numberOrNull(value) {
     if (value === null || value === undefined || value === '') return null;
     const parsed = Number(value);
@@ -28,7 +30,7 @@ export function gradeParts(gradeMakeup) {
         return {
             index,
             id: `${item?.assignment_category ?? 'part'}-${index}`,
-            title: item?.assignment_category ?? 'Assignment',
+            title: sentenceCase(item?.assignment_category ?? 'Assignment'),
             count: numberOrNull(item?.count),
             drops: numberOrNull(item?.drop_lowest) ?? 0,
             weight,

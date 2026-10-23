@@ -27,9 +27,59 @@ export function formatLong(date) {
 
 export function formatRange(start, end) {
     if (!start || !end) return '';
-    const sameMonth = start.getMonth() === end.getMonth();
-    if (sameMonth) return `${MONTH_DAY.format(start).replace(',', '')}–${end.getDate()}`;
-    return `${MONTH_DAY.format(start).replace(',', '')}–${MONTH_DAY.format(end).replace(',', '')}`;
+    const sameMonth = start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear();
+    const left = MONTH_DAY.format(start).replace(',', '');
+    if (sameMonth) return `${left}–${end.getDate()}`;
+    return `${left}–${MONTH_DAY.format(end).replace(',', '')}`;
+}
+
+const PROPER = new Map([
+    ['javascript', 'JavaScript'],
+    ['react.dev', 'React.dev'],
+    ['canvas', 'Canvas'],
+    ['piazza', 'Piazza'],
+    ['github', 'GitHub'],
+]);
+
+function keepToken(token) {
+    if (/\d/.test(token)) return true;
+    const letters = token.replace(/[^A-Za-z]/g, '');
+    return Boolean(letters) && letters === letters.toUpperCase();
+}
+
+function caseWord(word, first) {
+    if (!word) return word;
+    if (keepToken(word)) return word;
+    const lower = word.toLowerCase();
+    if (PROPER.has(lower)) return PROPER.get(lower);
+    if (word.includes('-') && word !== '-') {
+        return word.split('-').map((part, index) => caseWord(part, first && index === 0)).join('-');
+    }
+    if (!/[a-z]/i.test(lower)) return word;
+    if (first) return lower.charAt(0).toUpperCase() + lower.slice(1);
+    return lower;
+}
+
+export function sentenceCase(value) {
+    const text = String(value || '').replace(/\s+/g, ' ').trim();
+    if (!text) return '';
+    let started = false;
+    return text.split(' ').map((word) => {
+        const first = !started && /[A-Za-z]/.test(word);
+        if (/[A-Za-z]/.test(word)) started = true;
+        return caseWord(word, first);
+    }).join(' ');
+}
+
+export function shortCode(code) {
+    const text = String(code || '').replace(/\s+/g, ' ').trim();
+    if (!text) return '';
+    if (!text.includes('/') && text.length <= 16) return text;
+    const number = text.match(/(\d{2,4})\s*$/)?.[1] || '';
+    const head = text.split(/[/\s,]+/).find((part) => /[A-Za-z]/.test(part)) || '';
+    const letters = head.replace(/[^A-Za-z]/g, '');
+    const abbr = (letters.slice(0, 4) || head).toUpperCase();
+    return [abbr, number].filter(Boolean).join(' ');
 }
 
 export function formatClock(time) {
@@ -52,10 +102,11 @@ export function formatTimeRange(start, end) {
 }
 
 export function sentenceEvent(event) {
-    return String(event || '')
+    const text = String(event || '')
         .replace(/\s+due$/i, '')
         .replace(/\s+/g, ' ')
         .trim();
+    return sentenceCase(text);
 }
 
 export function lowerEvent(event) {

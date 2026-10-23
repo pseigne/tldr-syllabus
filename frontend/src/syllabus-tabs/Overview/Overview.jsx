@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useSyllabi } from '../../context/AllSyllabiContext.jsx';
 import { deadlinePhrase, joinList, tasksOf, todayFor, viewCourse, weekPhrase } from '../../lib/courseView.js';
-import { describeMeetings, groupSections, groupStaff, hasPlaceholderSources, joinNames } from '../../lib/format.js';
+import { describeMeetings, groupSections, groupStaff, hasPlaceholderSources, joinNames, sentenceCase, sentenceEvent } from '../../lib/format.js';
 import { gradeParts } from '../../lib/grades.js';
 import Ruler from '../../semester/Ruler.jsx';
 import { PageRef, PlaceholderFoot, Section } from '../../semester/Section.jsx';
@@ -11,7 +11,7 @@ import SourceSheet from '../../semester/SourceSheet.jsx';
 import { usePhone, useReducedMotion } from '../../semester/useTheme.js';
 
 function workLine(topics) {
-    const tasks = topics.flatMap((topic) => tasksOf(topic));
+    const tasks = topics.flatMap((topic) => tasksOf(topic)).map((task) => sentenceCase(task));
     if (!tasks.length) return 'Nothing listed for this week besides the topic.';
     return <>Work: <strong>{joinList(tasks)}</strong>. The syllabus doesn't say which days they're due.</>;
 }
@@ -59,7 +59,7 @@ export default function Overview() {
         : "The syllabus doesn't give a first day of class.";
 
     const openMark = (mark) => setFact({
-        title: `${sentence(mark.event)}, ${phraseDate(mark.date_iso)}`,
+        title: `${sentenceEvent(mark.event)}, ${phraseDate(mark.date_iso)}`,
         text: mark.event,
         source: mark.source,
         quote: mark.source?.source_quote,
@@ -154,7 +154,7 @@ export default function Overview() {
                     </Section>
                 </div>
                 <div className="col-side">
-                    <Section title="Late days" action={<PageRef source={late?.source} onOpen={() => setFact({ title: late?.policy_name || 'Late days', text: late?.summary, source: late?.source, quote: late?.source?.source_quote, key: 'late' })} />}>
+                    <Section title="Late days" action={<PageRef source={late?.source} onOpen={() => setFact({ title: sentenceCase(late?.policy_name || 'Late days'), text: late?.summary, source: late?.source, quote: late?.source?.source_quote, key: 'late' })} />}>
                         {lateCount ? (
                             <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 18 }}>
                                 <div className="num">{lateCount}</div>
@@ -215,10 +215,6 @@ function Countdown({ days, reduced }) {
     const text = String(days);
     if (reduced) return text;
     return <span className="roll">{[...text].map((digit, index) => <i key={`${text}-${index}`}>{digit}</i>)}</span>;
-}
-
-function sentence(event) {
-    return String(event || '').replace(/\s+due$/i, '');
 }
 
 function topicFact(topic) {

@@ -31,9 +31,10 @@ export function viewCourse(course, today) {
     return { term, marks, upcoming, next, todayWeek, ended, last };
 }
 
-export function weekPhrase(row) {
-    if (!row?.monday) return `Week ${row.week}`;
+export function weekPhrase(row, style) {
+    if (!row?.monday) return `Week ${row?.week ?? ''}`;
     const dates = formatRange(row.monday, row.sunday);
+    if (style === 'compact') return `Week ${row.week}, ${dates}${row.estimated ? ' · dates estimated' : ''}`;
     return `Week ${row.week}, ${dates}${row.estimated ? ' (estimated)' : ''}`;
 }
 

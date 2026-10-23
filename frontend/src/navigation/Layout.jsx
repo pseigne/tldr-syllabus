@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useNavigate, useParams } from 'react-router-dom';
 import { useSyllabi } from '../context/AllSyllabiContext.jsx';
-import { formatShort, shortTerm } from '../lib/format.js';
+import { formatShort, shortCode, shortTerm } from '../lib/format.js';
 import { todayFor } from '../lib/courseView.js';
 import CourseSwitcher from '../semester/CourseSwitcher.jsx';
 import { Icon } from '../semester/Icons.jsx';
@@ -39,7 +39,7 @@ export default function Layout() {
             <a className="skip" href="#content">Skip to content</a>
             <header className="top">
                 <button type="button" className="switch" aria-haspopup="dialog" aria-expanded={switcher} onClick={openSwitcher}>
-                    <b>{course.course_code}</b>
+                    <b>{shortCode(course.course_code)}</b>
                     <span>{course.course_title}</span>
                     <Icon name="chevron" />
                 </button>
@@ -54,7 +54,7 @@ export default function Layout() {
             </header>
             <header className="ptop">
                 <button type="button" className="switch" aria-haspopup="dialog" aria-expanded={switcher} onClick={openSwitcher}>
-                    <b>{course.course_code}</b>
+                    <b>{shortCode(course.course_code)}</b>
                     <span>{shortTerm(course)}</span>
                     <Icon name="chevron" />
                 </button>

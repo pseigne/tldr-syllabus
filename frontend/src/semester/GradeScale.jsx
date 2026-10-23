@@ -50,7 +50,7 @@ export default function GradeScale({ current, letter, min, max, cutoffs }) {
                 </div>
             ) : null}
             {min !== null && max !== null ? (
-                <p className="small" style={{ marginTop: 8 }}>Where you could finish: {formatTenth(min)}–{formatTenth(max)}</p>
+                <p className="small range-cap">Where you could finish: {formatTenth(min)}–{formatTenth(max)}</p>
             ) : null}
         </div>
     );
