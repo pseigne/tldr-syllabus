@@ -12,6 +12,8 @@ export default function Sidebar() {
 
     // state for the upload modal
     const [showModal, setShowModal] = useState(false);
+    const [pendingRemove, setPendingRemove] = useState(null);
+    const [notice, setNotice] = useState('');
 
     // state for the collapsed status
     const [isCollapsed, setIsCollapsed] = useState(false);
@@ -32,13 +34,14 @@ export default function Sidebar() {
 
     // Helper function to handle removing a syllabus
     const handleRemoveSyllabus = (indexToRemove) => {
-        const course = allSyllabi[indexToRemove];
-        const courseName = course?.course_code ?? 'this syllabus';
-        const shouldRemove = window.confirm(`Remove ${courseName}?`);
+        setNotice('');
+        setPendingRemove(indexToRemove);
+    };
 
-        if (!shouldRemove) {
-            return;
-        }
+    const confirmRemove = () => {
+        const indexToRemove = pendingRemove;
+        setPendingRemove(null);
+        if (indexToRemove === null) return;
 
         const updatedSyllabi = allSyllabi.filter((_, index) => index !== indexToRemove);
         setAllSyllabi(updatedSyllabi);
@@ -63,7 +66,7 @@ export default function Sidebar() {
         const pdfDataUrl = course?.uploaded_pdf_data_url;
 
         if (!pdfDataUrl) {
-            alert('No PDF is saved for this syllabus.');
+            setNotice('No PDF is saved for this syllabus.');
             return;
         }
 
@@ -93,7 +96,7 @@ export default function Sidebar() {
             // setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
         } catch (error) {
             console.error("Error opening PDF:", error);
-            alert("Failed to open PDF. The data might be corrupted.");
+            setNotice('Failed to open PDF. The data might be corrupted.');
         }
     };
 
@@ -148,6 +151,17 @@ export default function Sidebar() {
                     ))}
                 </div>
                 
+                {notice ? <p className="small text-muted mt-3 mb-0" role="status">{notice}</p> : null}
+                {pendingRemove !== null ? (
+                    <div className="mt-3" role="group" aria-label={`Remove ${allSyllabi[pendingRemove]?.course_code || 'course'}`}>
+                        <p className="fw-semibold mb-1">Remove {allSyllabi[pendingRemove]?.course_code || 'this course'} from this browser?</p>
+                        <p className="small text-muted">Your what-if scores for it go too.</p>
+                        <div className="d-flex gap-2">
+                            <Button variant="outline-secondary" onClick={() => setPendingRemove(null)}>Keep it</Button>
+                            <Button variant="danger" onClick={confirmRemove}>Remove course</Button>
+                        </div>
+                    </div>
+                ) : null}
                 <Button className="mt-auto" onClick={() => setShowModal(true)}>Add</Button>
 
                 <UploadSyllabusModal 

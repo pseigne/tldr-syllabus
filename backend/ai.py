@@ -6,6 +6,12 @@ from typing import List, Optional
 import pymupdf4llm
 
 
+class AnalysisError(ValueError):
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+
+
 
 class GradeItem(BaseModel):
     assignment_category: str = Field(description="e.g., 'Homework', 'Midterm', 'Final Project'")
@@ -110,7 +116,7 @@ def chat(pdf_path="test.pdf"):
     md_text = pymupdf4llm.to_markdown(pdf_path)
 
     if len(md_text) > 100_000:
-        raise ValueError("The syllabus contains too much text. Upload a shorter PDF.")
+        raise AnalysisError("too_long", "That PDF is too long to read.")
 
     # Safeguard 2: Check if the document is a syllabus using the AI model
     check_response = client.chat.completions.create(
@@ -122,7 +128,7 @@ def chat(pdf_path="test.pdf"):
     )
     is_syllabus = check_response.choices[0].message.content.strip().lower()
     if not is_syllabus.startswith("yes"):
-        raise ValueError("The document does not appear to be a course syllabus.")
+        raise AnalysisError("not_syllabus", "This doesn't look like a syllabus.")
 
 
     # We use client.beta.chat.completions.parse to enforce the Pydantic schema
@@ -140,7 +146,7 @@ def chat(pdf_path="test.pdf"):
     structured_data = completion.choices[0].message.parsed
 
     if structured_data is None:
-        raise ValueError("The analyzer could not read this syllabus. Try another PDF.")
+        raise AnalysisError("not_syllabus", "The analyzer could not read this syllabus.")
 
     # --- Integrate point system to percentage conversion ---
     # If the grading scheme is cumulative_points, convert total_points to weight_percentage

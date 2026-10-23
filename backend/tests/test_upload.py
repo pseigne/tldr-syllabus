@@ -70,6 +70,34 @@ class UploadTests(unittest.TestCase):
         self.assertEqual(self.client.get('/analyze-local?file=test.pdf').status_code, 404)
         self.assertEqual(self.client.get('/test-files').status_code, 404)
 
+    def test_error_codes(self):
+        paused = self.client.get('/health')
+        self.assertEqual(paused.json['max_mb'], 10)
+        self.assertEqual(paused.json['max_pages'], 30)
+        self.assertEqual(paused.json['daily_limit'], 3)
+        not_pdf = self.upload(io.BytesIO(b'not a PDF'))
+        too_long = self.upload(self.pdf(31))
+        self.assertEqual(not_pdf.json['code'], 'not_pdf')
+        self.assertEqual(too_long.json['code'], 'too_long')
+        self.assertEqual(self.upload(io.BytesIO(b'x' * (10 * 1024 * 1024 + 1))).json['code'], 'too_large')
+        with patch.dict(os.environ, {'OPENAI_API_KEY': ''}):
+            self.assertEqual(self.upload().json['code'], 'uploads_paused')
+
+    @patch('app.chat')
+    @patch('app.reserve', return_value=False)
+    def test_quota_code_includes_reset(self, reserve, chat):
+        response = self.upload()
+        self.assertEqual(response.json['code'], 'quota')
+        self.assertIn('reset_at', response.json)
+        chat.assert_not_called()
+
+    @patch('app.reserve', return_value=True)
+    @patch('app.chat', side_effect=service.APITimeoutError('timed out'))
+    def test_timeout_code(self, chat, reserve):
+        response = self.upload()
+        self.assertEqual(response.status_code, 504)
+        self.assertEqual(response.json['code'], 'timeout')
+
     def test_cors_only_allows_portfolio(self):
         allowed = self.client.get('/health', headers={'Origin': 'https://pierceseigne.com'})
         denied = self.client.get('/health', headers={'Origin': 'https://example.invalid'})
