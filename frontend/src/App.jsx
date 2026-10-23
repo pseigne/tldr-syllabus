@@ -1,62 +1,47 @@
-import React, { useState } from 'react';
-import { Routes, Route } from 'react-router-dom';
-import Layout from './navigation/Layout';
-import Overview from './syllabus-tabs/Overview/Overview'
-import Calendar from './syllabus-tabs/Calendar/Calendar'
-import Staff from './syllabus-tabs/Staff/Staff'
-import Grading from './syllabus-tabs/Grading/Grading'
-import More from './syllabus-tabs/More'
-import AllSyllabiContext from './context/AllSyllabiContext';
-import "./App.css";
-import WhatIfCalc from './syllabus-tabs/What-If Calc/WhatIfCalc';
-import Welcome from './Welcome';
+import { Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { useSyllabi } from './context/AllSyllabiContext.jsx';
+import Layout from './navigation/Layout.jsx';
+import Welcome from './Welcome.jsx';
+import Overview from './syllabus-tabs/Overview/Overview.jsx';
+import Calendar from './syllabus-tabs/Calendar/Calendar.jsx';
+import Grades from './syllabus-tabs/Grading/Grading.jsx';
+import Staff from './syllabus-tabs/Staff/Staff.jsx';
+import More from './syllabus-tabs/More.jsx';
+import { useTheme } from './semester/useTheme.js';
 
-// IMPORTANT: You must import the Bootstrap CSS file!
-import 'bootstrap/dist/css/bootstrap.min.css';
+function HomeGate() {
+    const { courses } = useSyllabi();
+    if (!courses.length) return <Welcome />;
+    const stored = localStorage.getItem('syllabus:currentId');
+    const current = courses.find((course) => course.id === stored) || courses[0];
+    return <Navigate to={`/c/${current.id}/overview`} replace />;
+}
 
+function LegacyRedirect() {
+    const { courses } = useSyllabi();
+    const params = useParams();
+    const tab = params['*'] === 'grading' || params['*'] === 'what-if' ? 'grades' : (params['*'] || 'overview');
+    if (!courses.length) return <Navigate to="/welcome" replace />;
+    const stored = localStorage.getItem('syllabus:currentId');
+    const current = courses.find((course) => course.id === stored) || courses[0];
+    return <Navigate to={`/c/${current.id}/${tab}`} replace />;
+}
 
 export default function App() {
-
-  // Store all loaded syllabi 
-  const [allSyllabi, setAllSyllabi] = useState(() => {
-    const storedSyllabi = localStorage.getItem('syllabus:allSyllabi');
-
-    if (storedSyllabi) {
-      try {
-        return JSON.parse(storedSyllabi);
-      } catch (error) {
-        console.error('Error parsing stored syllabi:', error);
-      }
-    }
-
-    return [];
-  });
-  const [, setCurrentSyllabusIndex] = useState(() => Number(localStorage.getItem('syllabus:currentSyllabusIndex')) || 0)
-
-  const hasSyllabi = allSyllabi.length > 0;
-
-
-
-  return (
-    <AllSyllabiContext.Provider value={{ allSyllabi, setAllSyllabi, setCurrentSyllabusIndex }}>
-
-      {hasSyllabi ?
+    useTheme();
+    return (
         <Routes>
-          {/* The parent route uses the Nav component */}
-          <Route path="/" element={<Layout />}>
-
-            {/* Child routes render inside the <Outlet /> */}
-            <Route index element={<Overview />}/>
-            <Route path="overview" element={<Overview />} />
-            <Route path="calendar" element={ <Calendar />} />
-            <Route path="staff" element={<Staff /> } />
-            <Route path="grading" element={ <Grading /> } />
-            <Route path="what-if" element={<WhatIfCalc />} />
-            <Route path="more" element={<More />} />
-          </Route>
-        </Routes> :
-
-        <Welcome />}
-    </AllSyllabiContext.Provider>
-  )
-};
+            <Route path="/" element={<HomeGate />} />
+            <Route path="/welcome" element={<Welcome />} />
+            <Route path="/c/:courseId" element={<Layout />}>
+                <Route index element={<Navigate to="overview" replace />} />
+                <Route path="overview" element={<Overview />} />
+                <Route path="calendar" element={<Calendar />} />
+                <Route path="grades" element={<Grades />} />
+                <Route path="staff" element={<Staff />} />
+                <Route path="more" element={<More />} />
+            </Route>
+            <Route path="*" element={<LegacyRedirect />} />
+        </Routes>
+    );
+}
