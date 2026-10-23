@@ -8,6 +8,20 @@ class ParseMonthDayTests(unittest.TestCase):
         self.assertEqual(parse_month_day("Sunday, September 6th", 2026), "2026-09-06")
         self.assertEqual(parse_month_day("Wed., September 6", 2026), "2026-09-06")
 
+    def test_time_and_leading_words(self):
+        cases = {
+            "Sunday, September 6th @ 11:59pm": "2026-09-06",
+            "September 6 at 11:59 PM": "2026-09-06",
+            "Sept. 29, 11:59pm": "2026-09-29",
+            "Due Sunday, Oct. 4": "2026-10-04",
+            "November 24/26": "2026-11-24",
+            "by November 24/26": "2026-11-24",
+            "Due Sept. 29, 11:59pm": "2026-09-29",
+        }
+        for text, expected in cases.items():
+            self.assertEqual(parse_month_day(text, 2026), expected, text)
+            self.assertIsNone(parse_month_day(text, None), text)
+
     def test_ordinals(self):
         self.assertEqual(parse_month_day("March 1st", 2026), "2026-03-01")
         self.assertEqual(parse_month_day("April 2nd", 2026), "2026-04-02")
@@ -91,6 +105,47 @@ class ParseMonthDayTests(unittest.TestCase):
         self.assertIsNone(unstated["important_dates"][0]["date_iso"])
         self.assertIsNone(unstated["semester_year"])
 
+    def test_blank_structured_date_falls_back_when_year_is_marked_stated(self):
+        dated = finalize({
+            "course_code": "ACCT 5340",
+            "term_label": "Fall 2026",
+            "important_dates": [{
+                "event": "Due",
+                "date_iso": None,
+                "year_stated": True,
+                "date_text": "Sunday, September 6th @ 11:59pm",
+            }],
+        })
+        self.assertEqual(dated["important_dates"][0]["date_iso"], "2026-09-06")
+        self.assertFalse(dated["important_dates"][0]["year_stated"])
+
+        empty_iso = finalize({
+            "course_code": "ACCT 5340",
+            "term_label": "Fall 2026",
+            "important_dates": [{
+                "event": "Due",
+                "date_iso": "",
+                "year_stated": True,
+                "date_text": "November 24/26",
+            }],
+        })
+        self.assertEqual(empty_iso["important_dates"][0]["date_iso"], "2026-11-24")
+        self.assertFalse(empty_iso["important_dates"][0]["year_stated"])
+
+        no_term = finalize({
+            "course_code": "ACCT 5340",
+            "term_label": None,
+            "semester_year": None,
+            "important_dates": [{
+                "event": "Due",
+                "date_iso": None,
+                "year_stated": True,
+                "date_text": "September 6 at 11:59 PM",
+            }],
+        })
+        self.assertIsNone(no_term["important_dates"][0]["date_iso"])
+        self.assertIsNone(no_term["semester_year"])
+
 
 def _cutoff(letter, minimum, quote, page=1):
     return {
@@ -144,7 +199,7 @@ class InventedGradingTests(unittest.TestCase):
         again = finalize(out)
         self.assertEqual([row["letter_grade"] for row in again["grade_cutoffs"]], ["A", "AB", "B"])
 
-    def test_drops_lone_full_weight_category_without_support(self):
+    def test_blanks_lone_full_weight_without_support(self):
         page = "The final paper is the main assignment for the course."
         data = {
             "course_code": "HIST 600",
@@ -157,10 +212,15 @@ class InventedGradingTests(unittest.TestCase):
             }],
         }
         out = finalize(data, {1: page})
-        self.assertEqual(out["grade_makeup"], [])
+        row = out["grade_makeup"][0]
+        self.assertEqual(row["assignment_category"], "Paper")
+        self.assertIsNone(row["weight_percentage"])
+        self.assertFalse(row["weight_stated"])
         self.assertIsNone(out["weights_total"])
         self.assertFalse(out["weights_ok"])
-        self.assertEqual(finalize(out)["grade_makeup"], [])
+        again = finalize(out)["grade_makeup"][0]
+        self.assertEqual(again["assignment_category"], "Paper")
+        self.assertIsNone(again["weight_percentage"])
 
         points = finalize({
             "course_code": "HIST 600",
@@ -171,7 +231,9 @@ class InventedGradingTests(unittest.TestCase):
                 "source": {"page": 1, "source_quote": "The paper is worth 100 points.", "confidence": "stated"},
             }],
         }, {1: "The paper is worth 100 points."})
-        self.assertEqual(points["grade_makeup"], [])
+        self.assertEqual(points["grade_makeup"][0]["assignment_category"], "Paper")
+        self.assertIsNone(points["grade_makeup"][0]["weight_percentage"])
+        self.assertFalse(points["grade_makeup"][0]["weight_stated"])
 
     def test_keeps_lone_full_weight_category_when_the_quote_supports_it(self):
         page = "The paper is worth 100% of the final grade."
