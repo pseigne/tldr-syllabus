@@ -26,16 +26,16 @@ _MONTH_TOKEN = (
     r"sept|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec"
 )
 _MONTH_DATE = re.compile(
-    rf"({_MONTH_TOKEN})\.?\s+(\d{{1,2}})(?:\s*,?\s*\d{{4}})?",
+    rf"({_MONTH_TOKEN})\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?(?:\s*/\s*\d{{1,2}}(?:st|nd|rd|th)?)?",
     re.I,
 )
-_NUMERIC_DATE = re.compile(r"(\d{1,2})/(\d{1,2})(?:/\d{4})?")
+_NUMERIC_DATE = re.compile(r"(\d{1,2})/(\d{1,2})(?:/\d{4})?", re.I)
 _WEEKDAY_PREFIX = re.compile(
     r"^(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday|"
     r"mon|tues|tue|wed|thurs|thur|thu|fri|sat|sun)\b\.?[\s,]*",
     re.I,
 )
-_ORDINAL = re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)\b", re.I)
+_LEADING_LABEL = re.compile(r"^(?:due|by)\b[\s,:.-]*", re.I)
 _RANGE_SPLIT = re.compile(
     r"\s*(?:\u2013|\u2014|\u2212)\s*|\s+-\s+|-(?=[A-Za-z])|(?<=\d)-(?=\d)"
 )
@@ -69,17 +69,27 @@ def _date_from_parts(year, month, day):
         return None
 
 
+def _strip_date_preface(raw):
+    previous = None
+    while raw and raw != previous:
+        previous = raw
+        raw = _LEADING_LABEL.sub("", raw, count=1).strip()
+        raw = _WEEKDAY_PREFIX.sub("", raw, count=1).strip()
+    return raw
+
+
 def _parse_one_date(text, year):
-    raw = _ORDINAL.sub(r"\1", (text or "").strip()).strip(" ,;.")
+    """Read a date at the start of text. Trailing times and words are ignored."""
+    raw = (text or "").strip().strip(" ,;.")
     if not raw:
         return None
-    match = _MONTH_DATE.fullmatch(raw)
+    match = _MONTH_DATE.match(raw)
     if match:
         month = _MONTH_NUMBERS.get(match.group(1).lower())
         if month is None:
             return None
         return _date_from_parts(year, month, int(match.group(2)))
-    match = _NUMERIC_DATE.fullmatch(raw)
+    match = _NUMERIC_DATE.match(raw)
     if match:
         return _date_from_parts(year, int(match.group(1)), int(match.group(2)))
     return None
@@ -96,10 +106,10 @@ def parse_month_day(text, year):
     raw = normalize_ws(text)
     if not raw:
         return None
-    raw = _WEEKDAY_PREFIX.sub("", raw, count=1).strip()
+    raw = _strip_date_preface(raw)
     wrapped = _WRAPPED_DATE.fullmatch(raw)
     if wrapped:
-        raw = _WEEKDAY_PREFIX.sub("", wrapped.group(1).strip(), count=1).strip()
+        raw = _strip_date_preface(wrapped.group(1).strip())
     start = _RANGE_SPLIT.split(raw, maxsplit=1)[0].strip()
     return _parse_one_date(start, year_num)
 
@@ -156,7 +166,7 @@ def _clean_date(item, term_year):
         item["year_stated"] = False
         return
     item["date_iso"] = None
-    if not stated and term_year:
+    if term_year:
         filled = parse_month_day(item.get("date_text"), term_year)
         if filled:
             item["date_iso"] = filled
@@ -233,19 +243,22 @@ def _grade_scale_supported(cutoffs):
     return False
 
 
-def _without_unsupported_lone_full_weight(items):
-    """Drop a lone 100% category unless a verified quote states that percent."""
+def _blank_unsupported_lone_full_weight(items):
+    """Clear a lone 100% weight unless a verified quote states that percent."""
     if len(items) != 1 or not isinstance(items[0], dict):
         return items
-    weight = items[0].get("weight_percentage")
+    item = items[0]
+    weight = item.get("weight_percentage")
     if not isinstance(weight, (int, float)) or isinstance(weight, bool):
         return items
     if abs(float(weight) - 100) > 0.01:
         return items
-    quote = _verified_quote(items[0].get("source"))
+    quote = _verified_quote(item.get("source"))
     if quote and _number_in_text(quote, 100) and _PERCENT_WORD.search(quote):
         return items
-    return []
+    item["weight_percentage"] = None
+    item["weight_stated"] = False
+    return items
 
 
 def _weight_summary(items):
@@ -301,7 +314,7 @@ def finalize(data, page_texts=None):
             all_points_null = False
         item["source"] = verify_quote(item.get("source"), page_texts)
     if page_texts:
-        items = _without_unsupported_lone_full_weight(items)
+        items = _blank_unsupported_lone_full_weight(items)
     data["grade_makeup"] = items
     data["weights_total"], data["weights_ok"] = _weight_summary(items)
 

@@ -21,6 +21,19 @@ const cs571Cutoffs = [
     { letter_grade: 'F', max_percent: 60, min_percent: 0 },
 ];
 
+test('a lone category with a missing weight stays listed and unscored', () => {
+    const parts = gradeParts([
+        { assignment_category: 'Paper', weight_percentage: null, weight_stated: false, total_points: null },
+    ]);
+    assert.equal(parts.length, 1);
+    assert.equal(parts[0].title, 'Paper');
+    assert.equal(parts[0].weight, null);
+    assert.equal(parts[0].weightMissing, true);
+    const result = computeWhatIf(parts, { 0: '90' }, []);
+    assert.equal(result.partCount, 0);
+    assert.equal(result.current, null);
+});
+
 test('blank scores are excluded and null weights stay missing', () => {
     const parts = gradeParts([
         { assignment_category: 'Homework', weight_percentage: null, total_points: null },
