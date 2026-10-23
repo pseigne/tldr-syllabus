@@ -52,7 +52,7 @@ export default function More() {
                             <p>{course.additional_notes}</p>
                         </article>
                     ) : null}
-                    {course.what_you_will_learn ? <article className="pol"><h4>What you'll learn <span className="badge est">summarized</span></h4><p>{course.what_you_will_learn}</p></article> : null}
+                    {course.what_you_will_learn ? <article className="pol"><h4>What you’ll learn <span className="badge est">summarized</span></h4><p>{course.what_you_will_learn}</p></article> : null}
                 </Section>
             </div>
             <div className="col-side">

@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import { useSyllabi } from '../../context/AllSyllabiContext.jsx';
 import { deadlinePhrase, joinList, tasksOf, todayFor, viewCourse, weekPhrase } from '../../lib/courseView.js';
 import { downloadIcsFile } from '../../functions/downloadIcsFile.js';
-import { describeMeetings, formatRange, formatShort, formatTimeRange, groupSections, hasPlaceholderSources, sentenceCase, sentenceEvent } from '../../lib/format.js';
+import { formatRange, formatShort, formatTimeRange, groupSections, hasPlaceholderSources, sentenceCase, sentenceEvent } from '../../lib/format.js';
 import { addDays, parseISODate, toISODate } from '../../lib/weeks.js';
 import Ruler from '../../semester/Ruler.jsx';
 import { PageRef, PlaceholderFoot, Section } from '../../semester/Section.jsx';
@@ -35,6 +35,7 @@ export default function Calendar() {
     const topic = (row?.topics || []).find((item) => !item.is_break) || row?.topics?.[0];
     const duplicates = view.term.rows.filter((item) => item.topics.length > 1);
     const nextRow = view.term.rows[active] || null;
+    const nextMarks = view.marks.filter((mark) => mark.week === active + 1);
 
     const events = [];
     if (section && row?.monday && !row.isBreak) {
@@ -81,7 +82,7 @@ export default function Calendar() {
             sort: 8,
             any: true,
             title: joinList(undated),
-            detail: "Due days aren't in the syllabus",
+            detail: 'Due days aren’t in the syllabus',
             due: true,
             source: topicSource?.source,
             fact: {
@@ -152,7 +153,7 @@ export default function Calendar() {
                     setLive(null);
                     setScrub(week === view.todayWeek ? null : week);
                 }} onOpen={(mark) => setFact(markFact(mark))} />
-                <p className="note" id="estimate-note">Drag the cursor or use ← → to move through the term. {view.term.estimated ? `Dates are estimated from the ${view.term.anchor?.event?.toLowerCase() || 'a dated class'} on ${view.term.anchor ? formatShort(parseISODate(view.term.anchor.date)) : 'the syllabus'}.` : 'Week dates use the term dates you set.'} {view.term.estimated ? <button type="button" className="link" onClick={() => setDatesOpen(true)}>Set term dates</button> : null} {scrub ? <button type="button" className="link" onClick={() => setScrub(null)}>Back to today</button> : null}</p>
+                <p className="note" id="estimate-note">Drag the cursor or use ← → to move through the term. {view.term.estimated ? <>Dates are estimated from the {view.term.anchor?.event?.toLowerCase() || 'a dated class'} on {view.term.anchor ? formatShort(parseISODate(view.term.anchor.date)) : 'the syllabus'}. <button type="button" className="link" onClick={() => setDatesOpen(true)}>Set term dates</button></> : 'Week dates use the term dates you set.'} {scrub ? <> <button type="button" className="link" onClick={() => setScrub(null)}>Back to today</button></> : null}</p>
             </section>
             <div className="bento cal-split">
                 <div className="col-main">
@@ -204,10 +205,21 @@ export default function Calendar() {
                             )) : <p className="tile-empty">Nothing listed for this week besides the topic.</p>}
                         </div>
                     </Section>
-                    {phone && nextRow ? (
+                    {phone && (nextMarks.length || nextRow) ? (
                         <Section title="Next week">
-                            <p>{nextRow.topics[0]?.topic_name || '—'}</p>
-                            <p className="small">{joinList(nextRow.topics.flatMap((item) => tasksOf(item)).map((task) => sentenceCase(task))) || 'Time and room not listed'}</p>
+                            {nextMarks.length ? (
+                                <div className="ag">
+                                    {nextMarks.map((mark) => (
+                                        <div key={`${mark.event}-${mark.date_iso}`} style={{ display: 'contents' }}>
+                                            <div className="day"><b>{mark.date.getDate()}</b><span>{formatShort(mark.date).slice(0, 3)}</span></div>
+                                            <div className="ev due">
+                                                <div><div className="ti">{sentenceEvent(mark.event)}</div><div className="tm">{mark.time_text || 'Time and room not listed'}</div></div>
+                                                <PageRef source={mark.source} onOpen={() => setFact(markFact(mark))} />
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : <p>{nextRow.topics[0]?.topic_name || '—'}</p>}
                         </Section>
                     ) : null}
                     {phone && duplicateNote ? <p className="foot">{duplicateNote}</p> : null}
@@ -227,7 +239,7 @@ export default function Calendar() {
                         {course.term_label ? <p className="foot">Year taken from "{course.term_label}".</p> : null}
                     </Section>
                     <Section title="Add to your calendar">
-                        <p className="note">{dated ? 'Lectures use the term dates you set.' : "The syllabus doesn't say when the term starts or ends. Set those and we'll add your Tue and Thu lectures too."}</p>
+                        <p className="note">{dated ? 'Lectures use the term dates you set.' : 'The syllabus doesn’t say when the term starts or ends. Set those and we’ll add your Tue and Thu lectures too.'}</p>
                         <div className="actions">
                             <button type="button" className="pill quiet" onClick={download}>{calendarLabel}</button>
                             <button type="button" className="pill solid" onClick={() => setDatesOpen(true)}>Set term dates</button>
@@ -235,7 +247,6 @@ export default function Calendar() {
                     </Section>
                 </div>
             </div>
-            {section ? <p className="small" style={{ marginTop: 16 }}>{describeMeetings(section.meetings)}</p> : null}
             <PlaceholderFoot show={hasPlaceholderSources(course)} />
             {datesOpen ? <SetTermDates course={course} phone={phone} onClose={() => setDatesOpen(false)} onSave={(user) => { updateCourse(course.id, (current) => ({ ...current, user: { ...current.user, ...user } })); setDatesOpen(false); }} /> : null}
             <SourceSheet fact={fact} course={course} phone={phone} onClose={() => setFact(null)} onEdit={() => setFact(null)} />

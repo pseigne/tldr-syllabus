@@ -50,11 +50,11 @@ export default function Grades() {
     if (!letters.length) {
         line = 'What-if still shows percentages.';
     } else if (result.empty && chosen) {
-        line = `For ${article(chosen.letter)} ${chosen.letter} you'd need to average ${formatTenth(chosen.min).replace(/\.0$/, '')}% across everything.`;
+        line = `For ${article(chosen.letter)} ${chosen.letter} you’d need to average ${formatTenth(chosen.min).replace(/\.0$/, '')}% across everything.`;
     } else if (alreadySafe && chosen) {
-        line = `You'll keep ${article(chosen.letter)} ${chosen.letter} even with 0 on the rest.`;
+        line = `You’ll keep ${article(chosen.letter)} ${chosen.letter} even with 0 on the rest.`;
     } else if (outOfReach && chosen) {
-        line = `${article(chosen.letter) === 'an' ? 'An' : 'A'} ${chosen.letter} isn't possible from here. Your best case is ${formatTenth(result.max)}%.`;
+        line = `${article(chosen.letter) === 'an' ? 'An' : 'A'} ${chosen.letter} isn’t possible from here. Your best case is ${formatTenth(result.max)}%.`;
     } else if (needed && result.largestBlank && chosen) {
         const credit = needed.assumptions[0];
         const higher = letters.find((item) => item.min > chosen.min);
@@ -82,7 +82,7 @@ export default function Grades() {
                 <div>
                     <div className="what">{result.current === null ? 'Enter a score to see your grade' : `${result.currentLetter || 'No letter'} so far`}</div>
                     <p className="when">
-                        {result.empty ? 'Blank parts don\'t count as zero.' : `From ${result.enteredCount} of ${result.partCount} parts, ${Math.round(result.enteredWeight)}% of the grade`}
+                        {result.empty ? 'Blank parts don’t count as zero.' : `From ${result.enteredCount} of ${result.partCount} parts, ${Math.round(result.enteredWeight)}% of the grade`}
                         {source ? <> · <PageRef source={source} onOpen={() => openPart(parts.find((part) => part.source === source) || parts[0])} /></> : null}
                     </p>
                 </div>
@@ -91,7 +91,7 @@ export default function Grades() {
                 </div>
             </section>
             <div className="col-main">
-                <Section title="How you're graded" action={<PageRef source={source} onOpen={() => source && openPart(parts[0])} />}>
+                <Section title="How you’re graded" action={<PageRef source={source} onOpen={() => source && openPart(parts[0])} />}>
                     <table className="tbl schedule-table">
                         <thead>
                             <tr><th>Part</th><th>Count</th><th>Drops</th><th>Weight</th><th>Your score</th></tr>
@@ -132,8 +132,8 @@ export default function Grades() {
                     </div>
                     <p className="small" style={{ marginTop: 12 }}>Enter your average for each part, after drops. Scores stay in this browser.</p>
                     {weights.ok ? <p className="small">Weights add up to 100%.</p> : null}
-                    {!weights.ok && weights.total !== null ? <p className="small">These weights add up to {formatTenth(weights.total).replace(/\.0$/, '')}%, as written. We scale to what's listed.</p> : null}
-                    {(course.warnings || []).includes('scheme_inferred') ? <p className="small">Point totals aren't listed, so these are read as weights.</p> : null}
+                    {!weights.ok && weights.total !== null ? <p className="small">These weights add up to {formatTenth(weights.total).replace(/\.0$/, '')}%, as written. We scale to what’s listed.</p> : null}
+                    {(course.warnings || []).includes('scheme_inferred') ? <p className="small">Point totals aren’t listed, so these are read as weights.</p> : null}
                     {clearing ? (
                         <p style={{ marginTop: 12 }}>Clear all {result.enteredCount} scores? <button type="button" className="link" onClick={() => setClearing(false)}>Keep</button> <button type="button" className="link" onClick={() => { updateCourse(course.id, (current) => ({ ...current, user: { ...current.user, scores: {} } })); setClearing(false); }}>Clear</button></p>
                     ) : (

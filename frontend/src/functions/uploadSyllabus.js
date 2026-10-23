@@ -27,13 +27,13 @@ export function limitsBits(limits = DEFAULT_LIMITS) {
 
 const COPY = {
     not_syllabus: {
-        title: "This doesn't look like a syllabus",
-        body: (file) => `We couldn't find course details in ${file}. If it is a syllabus, it may be scanned pages without selectable text.`,
+        title: "This doesn’t look like a syllabus",
+        body: (file) => `We couldn’t find course details in ${file}. If it is a syllabus, it may be scanned pages without selectable text.`,
         buttons: ['try', 'demos'],
     },
     not_pdf: {
-        title: "That's not a PDF",
-        body: () => "Choose a PDF file. Word docs and images aren't supported yet.",
+        title: "That’s not a PDF",
+        body: () => "Choose a PDF file. Word docs and images aren’t supported yet.",
         buttons: ['choose'],
     },
     too_large: {
@@ -47,27 +47,27 @@ const COPY = {
         buttons: ['choose'],
     },
     analyzer_asleep: {
-        title: "The analyzer didn't start",
+        title: "The analyzer didn’t start",
         body: () => 'Try again in a few minutes, or explore a demo course.',
         buttons: ['retry', 'demos'],
     },
     timeout: {
         title: 'That took too long',
-        body: () => "The analyzer didn't finish in time. Big or image-heavy PDFs take longer. Try again, or try a shorter file.",
+        body: () => "The analyzer didn’t finish in time. Big or image-heavy PDFs take longer. Try again, or try a shorter file.",
         buttons: ['retry', 'cancel'],
     },
     uploads_paused: {
         title: 'Uploads are paused right now',
-        body: () => "New syllabi can't be read, but the demo courses work fully.",
+        body: () => "New syllabi can’t be read, but the demo courses work fully.",
         buttons: ['demos'],
     },
     quota: {
-        title: "You've read 3 syllabi today",
+        title: "You’ve read 3 syllabi today",
         body: () => 'You can add more tomorrow. Your courses are saved in this browser.',
         buttons: ['ok'],
     },
     offline: {
-        title: "You're offline",
+        title: "You’re offline",
         body: () => 'Check your connection and try again.',
         buttons: ['retry'],
     },
@@ -130,11 +130,11 @@ function statusCode(status) {
 export async function uploadSyllabus(file, { onPhase = () => {}, signal, limits = DEFAULT_LIMITS } = {}) {
     onPhase('checking', { elapsed: 0 });
     throwIfAborted(signal);
-    if (!file) throw new UploadError('not_pdf', "That's not a PDF.");
+    if (!file) throw new UploadError('not_pdf', "That’s not a PDF.");
     if (!file.name.toLowerCase().endsWith('.pdf') && file.type && file.type !== 'application/pdf') {
-        throw new UploadError('not_pdf', "That's not a PDF.");
+        throw new UploadError('not_pdf', "That’s not a PDF.");
     }
-    if (!file.name.toLowerCase().endsWith('.pdf')) throw new UploadError('not_pdf', "That's not a PDF.");
+    if (!file.name.toLowerCase().endsWith('.pdf')) throw new UploadError('not_pdf', "That’s not a PDF.");
     const maxBytes = (limits.max_mb ?? DEFAULT_LIMITS.max_mb) * 1024 * 1024;
     if (file.size > maxBytes) throw new UploadError('too_large', 'That PDF is over 10 MB.');
 
@@ -152,12 +152,12 @@ export async function uploadSyllabus(file, { onPhase = () => {}, signal, limits 
             if (error?.name === 'AbortError') throw error;
             if (error instanceof UploadError && error.code === 'uploads_paused') throw error;
             if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-                throw new UploadError('offline', "You're offline.");
+                throw new UploadError('offline', "You’re offline.");
             }
         }
         if (!ready) await delay(3000, signal);
     }
-    if (!ready) throw new UploadError('analyzer_asleep', "The analyzer didn't start.");
+    if (!ready) throw new UploadError('analyzer_asleep', "The analyzer didn’t start.");
 
     onPhase('reading', { elapsed: 0 });
     const formData = new FormData();
@@ -173,7 +173,7 @@ export async function uploadSyllabus(file, { onPhase = () => {}, signal, limits 
             throw new UploadError('timeout', 'That took too long.');
         }
         if (error?.name === 'TimeoutError') throw new UploadError('timeout', 'That took too long.');
-        throw new UploadError('offline', "You're offline.");
+        throw new UploadError('offline', "You’re offline.");
     }
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {

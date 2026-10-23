@@ -129,7 +129,7 @@ export default function UploadSheet({ open, phone, limits, onClose, onAdded, onD
                 <p>Nothing will be saved. You can try again any time.</p>
             ) : (
                 <>
-                    <p className="lead" style={{ fontSize: 14, marginBottom: 16 }}>We'll pull out deadlines, grading, staff and policies, and link each one to its page.</p>
+                    <p className="lead" style={{ fontSize: 14, marginBottom: 16 }}>We’ll pull out deadlines, grading, staff and policies, and link each one to its page.</p>
                     {!busy && !file ? (
                         <div
                             className="drop"
@@ -151,7 +151,7 @@ export default function UploadSheet({ open, phone, limits, onClose, onAdded, onD
                         </div>
                     ) : null}
                     {!busy ? <p className="limits">{bits.map((bit) => <span key={bit}>{bit}</span>)}</p> : null}
-                    {!busy ? <p className="small" style={{ marginTop: 12 }}>Your PDF goes to our analyzer and OpenAI, then it's deleted from the server. Results stay in this browser. Don't upload anything confidential.</p> : null}
+                    {!busy ? <p className="small" style={{ marginTop: 12 }}>Your PDF goes to our analyzer and OpenAI, then it’s deleted from the server. Results stay in this browser. Don’t upload anything confidential.</p> : null}
                     {busy ? (
                         <>
                             <p className="h3">Reading your syllabus</p>

@@ -27,7 +27,7 @@ export default function Layout() {
     const [anchor, setAnchor] = useState(null);
     const [upload, setUpload] = useState(false);
     if (!course) {
-        return <main className="wrap"><p>That course isn't in this browser.</p></main>;
+        return <main className="wrap"><p>That course isn’t in this browser.</p></main>;
     }
     const today = todayFor(course);
     const openSwitcher = (event) => {

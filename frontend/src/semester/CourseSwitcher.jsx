@@ -44,7 +44,7 @@ export default function CourseSwitcher({
                     <p className="small" style={{ marginTop: 8 }}>
                         Your what-if scores and term dates for it go too. {course.is_demo
                             ? 'You can add the demo courses back from the welcome screen.'
-                            : "To get it back you'd upload the PDF again, which counts toward today's limit."}
+                            : "To get it back you’d upload the PDF again, which counts toward today’s limit."}
                     </p>
                 </>
             ) : (

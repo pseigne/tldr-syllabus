@@ -23,6 +23,7 @@ export function Icon({ name, size = 16 }) {
         calendar: <><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M8 3v4M16 3v4M4 10h16" /></>,
         grades: <><path d="M5 19V9" /><path d="M12 19V5" /><path d="M19 19v-7" /></>,
         staff: <><path d="M8 13a3 3 0 1 0-3-3 3 3 0 0 0 3 3z" /><path d="M16 13a2.5 2.5 0 1 0-2.5-2.5A2.5 2.5 0 0 0 16 13z" /><path d="M3 19c.6-2 2.4-3 5-3s4.4 1 5 3" /><path d="M14 16c.4-1.2 1.6-2 3.2-2 1.8 0 3 .8 3.8 2" /></>,
+        userPlus: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M19 8v6" /><path d="M22 11h-6" /></>,
         menu: <><path d="M5 7h14" /><path d="M5 12h14" /><path d="M5 17h14" /></>,
     };
     return <svg {...common}>{paths[name]}</svg>;

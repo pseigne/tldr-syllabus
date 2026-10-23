@@ -21,7 +21,7 @@ export default function Welcome() {
                 {uploadsEnabled ? (
                     <p className="lead" style={{ marginTop: 28 }}>{limitsSentence(limits || {})}</p>
                 ) : (
-                    <p id="paused" className="lead" style={{ marginTop: 28 }}><strong>Uploads are paused right now.</strong> New syllabi can't be read; the three demo courses work fully.</p>
+                    <p id="paused" className="lead" style={{ marginTop: 28 }}><strong>Uploads are paused right now.</strong> New syllabi can’t be read; the three demo courses work fully.</p>
                 )}
                 <div className="actions">
                     {uploadsEnabled ? (

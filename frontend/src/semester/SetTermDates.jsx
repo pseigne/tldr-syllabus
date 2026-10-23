@@ -40,7 +40,7 @@ export default function SetTermDates({ course, phone, onClose, onSave }) {
                 </>
             )}
         >
-            <p>The syllabus doesn't give the first or last day of class. Add them and we'll stop estimating week dates and add your lectures to the calendar.</p>
+            <p>The syllabus doesn’t give the first or last day of class. Add them and we’ll stop estimating week dates and add your lectures to the calendar.</p>
             <div className="two" style={{ marginTop: 16 }}>
                 <label className="field">First day of class
                     <span className="input"><input className="bare" type="date" value={start} onChange={(event) => setStart(event.target.value)} /></span>

@@ -13,7 +13,7 @@ import { usePhone, useReducedMotion } from '../../semester/useTheme.js';
 function workLine(topics) {
     const tasks = topics.flatMap((topic) => tasksOf(topic)).map((task) => sentenceCase(task));
     if (!tasks.length) return 'Nothing listed for this week besides the topic.';
-    return <>Work: <strong>{joinList(tasks)}</strong>. The syllabus doesn't say which days they're due.</>;
+    return <>Work: <strong>{joinList(tasks)}</strong>. The syllabus doesn’t say which days they’re due.</>;
 }
 
 export default function Overview() {
@@ -45,6 +45,8 @@ export default function Overview() {
     const lateCount = late?.summary?.match(/(\d+)\s+late days/i)?.[1];
     const ai = (course.policies || []).find((policy) => /artificial|\bai\b/i.test(`${policy.policy_name} ${policy.summary}`));
     const parts = gradeParts(course.grade_makeup).filter((part) => part.weight !== null);
+    const ranked = [...parts].sort((a, b) => b.weight - a.weight || a.index - b.index);
+    const half = Math.ceil(ranked.length / 2);
     const weightTotal = parts.reduce((sum, part) => sum + part.weight, 0) || 1;
     const missing = [
         !course.user?.term_start && !course.term_start ? 'First and last day of class' : null,
@@ -55,8 +57,8 @@ export default function Overview() {
     const estimateId = 'estimate-note';
     const anchor = view.term.anchor;
     const estimate = view.term.estimated && anchor
-        ? `Week dates are estimated from the ${anchor.event.toLowerCase()} on ${phraseDate(anchor.date)}; the syllabus doesn't give a first day of class.`
-        : "The syllabus doesn't give a first day of class.";
+        ? `Week dates are estimated from the ${anchor.event.toLowerCase()} on ${phraseDate(anchor.date)}; the syllabus doesn’t give a first day of class.`
+        : 'The syllabus doesn’t give a first day of class.';
 
     const openMark = (mark) => setFact({
         title: `${sentenceEvent(mark.event)}, ${phraseDate(mark.date_iso)}`,
@@ -115,11 +117,13 @@ export default function Overview() {
                         onOpen={openMark}
                         valueText={`Week ${active} of ${view.term.count}${view.term.estimated ? ', dates estimated' : ''}${breakDelight ? '. Spring Break. No deadlines this week.' : ''}`}
                     />
-                    <p className="note" id={estimateId}>
+                    <p className="note estimate-row" id={estimateId}>
                         <span className="schedule-table">Week {active} of {view.term.count}. {estimate} </span>
-                        <span className="phone-only">Week {active} of {view.term.count} · dates {view.term.estimated ? 'estimated' : 'set'}. </span>
-                        {view.term.estimated ? <button type="button" className="link" onClick={() => (phone ? setWhy(true) : setDatesOpen(true))}>{phone ? 'Why estimated?' : 'Set term dates'}</button> : null}
-                        {scrub ? <button type="button" className="link" onClick={() => setScrub(null)}>Back to today</button> : null}
+                        <span className="phone-only">Week {active} of {view.term.count} · dates {view.term.estimated ? 'estimated' : 'set'}</span>
+                        <span>
+                            {view.term.estimated ? <button type="button" className="link" onClick={() => (phone ? setWhy(true) : setDatesOpen(true))}>{phone ? 'Why estimated?' : 'Set term dates'}</button> : null}
+                            {scrub ? <> <button type="button" className="link" onClick={() => setScrub(null)}>Back to today</button></> : null}
+                        </span>
                     </p>
                     {breakDelight && duplicate ? (
                         <p className="note">Another row is also labelled Week {row.week} ({duplicate.topic_name}{tasksOf(duplicate).length ? `, with ${joinList(tasksOf(duplicate))}` : ''}). We kept both, as written.</p>
@@ -147,7 +151,7 @@ export default function Overview() {
                         {!view.upcoming.length ? <p className="tile-empty">No more deadlines this term.</p> : null}
                     </Section>
                     <Section className="phone-hide" title="Teaching team" action={<PageRef source={staff.instructors[0]?.source} onOpen={() => setFact(personFact(staff.instructors[0]))} />}>
-                        <p>{joinNames(staff.instructors) || 'Instructors'} {staff.instructors.length > 1 ? 'teach' : staff.instructors.length === 1 ? 'teaches' : 'aren\'t listed'}; {staff.assistants.length ? `${staff.assistants.length === 1 ? 'one TA assists' : `${staff.assistants.length} TAs assist`}.` : 'no TAs are listed.'} {!(course.staff || []).some((person) => person.officeHours) ? <span style={{ color: 'var(--muted)' }}>Office hours aren't in the syllabus.</span> : null} <Link className="link" to={`/c/${course.id}/staff`}>All staff</Link></p>
+                        <p>{joinNames(staff.instructors) || 'Instructors'} {staff.instructors.length > 1 ? 'teach' : staff.instructors.length === 1 ? 'teaches' : 'aren’t listed'}; {staff.assistants.length ? `${staff.assistants.length === 1 ? 'one TA assists' : `${countWord(staff.assistants.length)} TAs assist`}.` : 'no TAs are listed.'} {!(course.staff || []).some((person) => person.officeHours) ? <span style={{ color: 'var(--muted)' }}>Office hours aren’t in the syllabus.</span> : null} <Link className="link" to={`/c/${course.id}/staff`}>All staff</Link></p>
                     </Section>
                     <Section className="phone-hide" title="Not in the syllabus">
                         <p style={{ color: 'var(--muted)' }}>{missing.join(', ')}.</p>
@@ -158,25 +162,31 @@ export default function Overview() {
                         {lateCount ? (
                             <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 18 }}>
                                 <div className="num">{lateCount}</div>
-                                <p style={{ color: 'var(--muted)' }}>{late.summary}</p>
+                                <p style={{ color: 'var(--muted)' }}>
+                                    <span className="phone-hide">for homework, then 10% off per day. Activities and project milestones get one day at most, 5% off per hour.</span>
+                                    <span className="phone-only">for homework, then 10% off per day.</span>
+                                </p>
                             </div>
-                        ) : <p className="tile-empty">{late?.summary || 'Late days aren\'t listed.'}</p>}
+                        ) : <p className="tile-empty">{late?.summary || 'Late days aren’t listed.'}</p>}
                     </Section>
                     <Section className="phone-hide" title="Grade weights" action={<PageRef source={parts[0]?.source} onOpen={() => setFact({ title: 'Grade weights', text: 'Grade weights', source: parts[0]?.source, quote: parts[0]?.source?.source_quote, key: 'weights' })} />}>
-                        <div className="bar" role="img" aria-label={parts.map((part) => `${part.title} ${Math.round(part.weight)}`).join(', ')}>
-                            {parts.map((part) => <i key={part.id} style={{ width: `${(part.weight / weightTotal) * 100}%` }}>{part.weight >= 8 ? Math.round(part.weight) : ''}</i>)}
+                        <div className="bar" role="img" aria-label={ranked.map((part) => `${part.title} ${Math.round(part.weight)}`).join(', ')}>
+                            {ranked.map((part) => <i key={part.id} style={{ width: `${(part.weight / weightTotal) * 100}%` }}>{part.weight >= 8 ? Math.round(part.weight) : ''}</i>)}
                         </div>
-                        <div className="kv">
-                            {parts.map((part) => (
-                                <div key={part.id} style={{ display: 'contents' }}>
-                                    <div>{part.title}</div>
-                                    <div className="v">{Math.round(part.weight)}%</div>
-                                </div>
-                            ))}
+                        <div className="weight-legend">
+                            {ranked.slice(0, half).map((part, index) => {
+                                const pair = [part, ranked[half + index]].filter(Boolean);
+                                return pair.map((item, side) => (
+                                    <div key={item.id} className={`cell${index === 0 ? ' top' : ''}`} style={{ gridColumn: side + 1, gridRow: index + 1 }}>
+                                        <span>{item.title}</span>
+                                        <span>{Math.round(item.weight)}%</span>
+                                    </div>
+                                ));
+                            })}
                         </div>
                     </Section>
                     <Section title="Class" action={<PageRef source={section?.meetings?.[0]?.source} onOpen={() => setFact({ title: 'Class', text: section?.label, source: section?.meetings?.[0]?.source, quote: section?.meetings?.[0]?.source?.source_quote, key: 'class' })} />}>
-                        {section ? <p><strong>{describeMeetings(section.meetings)}</strong> <span style={{ color: 'var(--muted)' }}>· your section</span> <button type="button" className="link" onClick={() => setDatesOpen(true)}>Change</button></p> : <p className="tile-empty">Class meeting times aren't listed.</p>}
+                        {section ? <p><strong>{describeMeetings(section.meetings)}</strong> <span style={{ color: 'var(--muted)' }}>· your section</span> <button type="button" className="link" onClick={() => setDatesOpen(true)}>Change</button></p> : <p className="tile-empty">Class meeting times aren’t listed.</p>}
                     </Section>
                     <Section className="phone-hide" title="AI use" action={<PageRef source={ai?.source} onOpen={() => setFact({ title: 'AI use', text: ai?.summary, source: ai?.source, quote: ai?.source?.source_quote, key: 'ai' })} />}>
                         <p>{ai?.summary || <span className="miss">not listed</span>}</p>
@@ -204,6 +214,11 @@ export default function Overview() {
             }} />
         </>
     );
+}
+
+function countWord(count) {
+    const words = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+    return words[count - 1] || String(count);
 }
 
 function phraseDate(value) {

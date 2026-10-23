@@ -9,7 +9,7 @@ function sentence(fact, course) {
         return `The month and day are stated. The year is assumed from "${course.term_label}".`;
     }
     if (fact?.source?.confidence === 'stated') return 'This is stated in the syllabus.';
-    if (fact?.source?.confidence === 'missing') return "This isn't in the syllabus.";
+    if (fact?.source?.confidence === 'missing') return "This isn’t in the syllabus.";
     return 'This was inferred, not read as a direct quote.';
 }
 
@@ -24,7 +24,7 @@ export default function SourceSheet({ fact, course, phone, onClose, onEdit }) {
         if (course.is_demo) return;
         const blob = await loadPdfBlob(course.id);
         if (!blob) {
-            setPdfNote("This browser doesn't have the PDF stored.");
+            setPdfNote("This browser doesn’t have the PDF stored.");
             return;
         }
         const url = URL.createObjectURL(blob);
@@ -61,7 +61,7 @@ export default function SourceSheet({ fact, course, phone, onClose, onEdit }) {
                     <button type="submit" className="pill solid">Save</button>
                 </form>
             ) : null}
-            {course.is_demo ? <p className="small" style={{ marginTop: 12 }}>Demo courses don't include the PDF.</p> : null}
+            {course.is_demo ? <p className="small" style={{ marginTop: 12 }}>Demo courses don’t include the PDF.</p> : null}
             {pdfNote ? <p className="small" style={{ marginTop: 12 }}>{pdfNote}</p> : null}
             {fact.long ? <p className="sr">{formatLong(fact.date)}</p> : null}
         </Sheet>
