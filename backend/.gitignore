@@ -3,4 +3,5 @@
 __pycache__/
 *.pyc
 OPENAI_API_KEY.txt
+MISTRAL_API_KEY.txt
 .DS_Store
