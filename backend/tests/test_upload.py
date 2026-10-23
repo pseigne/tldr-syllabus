@@ -5,6 +5,7 @@ from unittest.mock import patch
 import pymupdf
 import app as service
 from quotas import QuotaUnavailable
+from validate import finalize
 
 
 class UploadTests(unittest.TestCase):
@@ -97,6 +98,91 @@ class UploadTests(unittest.TestCase):
         response = self.upload()
         self.assertEqual(response.status_code, 504)
         self.assertEqual(response.json['code'], 'timeout')
+
+    def test_quote_must_be_substring_of_its_page(self):
+        pages = {2: "The midterm is on March 12 in Week 8."}
+        data = {
+            "course_code": "CS 1",
+            "term_label": "Spring 2026",
+            "important_dates": [{
+                "event": "Midterm",
+                "date_iso": "2026-03-12",
+                "year_stated": True,
+                "date_text": "March 12",
+                "source": {"page": 2, "source_quote": "midterm is on March 12", "confidence": "stated"},
+            }],
+            "grade_makeup": [{
+                "assignment_category": "Homework",
+                "weight_percentage": 34,
+                "weight_stated": True,
+                "total_points": None,
+                "source": {"page": 3, "source_quote": "homework is worth 34%", "confidence": "stated"},
+            }],
+            "schedule_of_topics": [{"week_or_date": "Week 8", "topic_name": "Midterm", "week_number": 8}],
+        }
+        out = finalize(data, pages)
+        kept = out["important_dates"][0]["source"]
+        dropped = out["grade_makeup"][0]["source"]
+        self.assertEqual(kept["confidence"], "stated")
+        self.assertEqual(kept["source_quote"], "midterm is on March 12")
+        self.assertEqual(dropped["confidence"], "inferred")
+        self.assertIsNone(dropped["source_quote"])
+        self.assertEqual(out["week_anchor"]["week"], 8)
+        self.assertEqual(out["week_anchor"]["date"], "2026-03-12")
+        self.assertEqual(out["schema_version"], 2)
+
+    def test_null_weights_stay_null_and_scheme_is_not_invented_as_points(self):
+        data = {
+            "course_code": "ECON 695",
+            "grading_scheme": "cumulative_points",
+            "grade_makeup": [
+                {"assignment_category": "Homework", "weight_percentage": 40, "weight_stated": True, "total_points": None},
+                {"assignment_category": "Exam", "weight_percentage": None, "weight_stated": False, "total_points": None},
+                {"assignment_category": "Padding", "weight_percentage": 0, "weight_stated": False, "total_points": None},
+            ],
+        }
+        out = finalize(data)
+        self.assertEqual(out["grading_scheme"], "weighted")
+        self.assertIn("scheme_inferred", out["warnings"])
+        self.assertIsNone(out["grade_makeup"][1]["weight_percentage"])
+        self.assertFalse(out["grade_makeup"][1]["weight_stated"])
+        self.assertIsNone(out["grade_makeup"][2]["weight_percentage"])
+        self.assertEqual(out["weights_total"], 40)
+        self.assertFalse(out["weights_ok"])
+
+    def test_year_is_not_invented_without_a_term_year(self):
+        invented = finalize({
+            "course_code": "CS 1",
+            "semester_year": None,
+            "term_label": None,
+            "important_dates": [{
+                "event": "Midterm",
+                "date_iso": "2026-03-12",
+                "year_stated": False,
+                "date_text": "March 12",
+            }],
+        })
+        self.assertIsNone(invented["important_dates"][0]["date_iso"])
+        self.assertFalse(invented["important_dates"][0]["year_stated"])
+        self.assertIsNone(invented["semester_year"])
+
+        filled = finalize({
+            "course_code": "CS 1",
+            "term_label": "Spring 2026",
+            "important_dates": [{
+                "event": "Midterm",
+                "date_iso": "not-a-date",
+                "year_stated": False,
+                "date_text": "March 12",
+            }],
+        })
+        self.assertEqual(filled["important_dates"][0]["date_iso"], "2026-03-12")
+        self.assertFalse(filled["important_dates"][0]["year_stated"])
+
+    def test_passthrough_keeps_unrelated_payloads(self):
+        out = finalize({"course": {"title": "Example"}})
+        self.assertEqual(out["course"]["title"], "Example")
+        self.assertEqual(out["schema_version"], 2)
 
     def test_cors_only_allows_portfolio(self):
         allowed = self.client.get('/health', headers={'Origin': 'https://pierceseigne.com'})

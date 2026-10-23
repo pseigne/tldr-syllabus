@@ -14,6 +14,7 @@ from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.middleware.proxy_fix import ProxyFix
 from ai import AnalysisError, chat
 from quotas import QuotaUnavailable, reserve
+from validate import finalize
 
 app = Flask(__name__)
 MAX_MB = 10
@@ -81,7 +82,7 @@ def upload():
             day = datetime.now(timezone.utc).strftime('%Y-%m-%d')
             if not reserve(day, visitor):
                 return fail('quota', 'You\'ve read 3 syllabi today.', 429, reset_at=quota_reset_at())
-            return jsonify(json.loads(chat(path)))
+            return jsonify(finalize(json.loads(chat(path))))
         except QuotaUnavailable:
             return fail('internal', 'Something went wrong on our side.', 503)
         except APITimeoutError:
