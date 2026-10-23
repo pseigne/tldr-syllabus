@@ -27,7 +27,7 @@ processing = threading.BoundedSemaphore(1)
 
 
 def configured():
-    return all(os.getenv(key) for key in ('OPENAI_API_KEY', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'RATE_LIMIT_SALT'))
+    return all(os.getenv(key) for key in ('MISTRAL_API_KEY', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'RATE_LIMIT_SALT'))
 
 
 def fail(code, message, status, **extra):

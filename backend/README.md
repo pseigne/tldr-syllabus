@@ -4,11 +4,11 @@ Flask API for the portfolio Syllabus Analyzer. Deploy the repository-root `rende
 
 ## Configuration
 
-Set `OPENAI_API_KEY` to a replacement Neon-funded key directly in Render. Never commit a key or put it in frontend configuration. Set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` from an Upstash Free Redis database. Render generates `RATE_LIMIT_SALT`; preserve it across deploys. `ALLOWED_ORIGINS` defaults to `https://pierceseigne.com`.
+Set `MISTRAL_API_KEY` directly in Render. Never commit a key or put it in frontend configuration. Requests go to `https://api.mistral.ai/v1` with `mistral-small-2603`; set `MODEL_NAME` to override the model. Set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` from an Upstash Free Redis database. Render generates `RATE_LIMIT_SALT`; preserve it across deploys. `ALLOWED_ORIGINS` defaults to `https://pierceseigne.com`.
 
-PDF uploads are limited to 10 MB and 30 pages. A Redis Lua transaction reserves an attempt before calling OpenAI: three per IP per UTC day and twenty overall. Only a salted hash of the IP is stored, expiring after two days. Redis failure blocks uploads. Only one analysis runs at a time. Temporary uploaded files are deleted after each request; document contents are sent to OpenAI for analysis. Example syllabi work independently of this service.
+PDF uploads are limited to 10 MB and 30 pages. A Redis Lua transaction reserves an attempt before calling Mistral: three per IP per UTC day and twenty overall. Only a salted hash of the IP is stored, expiring after two days. Redis failure blocks uploads. Only one analysis runs at a time. Temporary uploaded files are deleted after each request; document contents are sent to Mistral for analysis. Example syllabi work independently of this service.
 
-Render and Upstash must remain on their Free plans. OpenAI usage is funded separately by Neon and is not included in Render hosting. The upload caps limit requests; enforce the organization's desired API budget in its OpenAI project as well.
+Render and Upstash must remain on their Free plans. Mistral usage is billed separately and is not included in Render hosting. The upload caps limit requests.
 
 ## Development
 

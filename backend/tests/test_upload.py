@@ -11,7 +11,7 @@ from validate import finalize
 class UploadTests(unittest.TestCase):
     def setUp(self):
         self.environment = patch.dict(os.environ, {
-            'OPENAI_API_KEY': 'test-only', 'UPSTASH_REDIS_REST_URL': 'https://example.invalid',
+            'MISTRAL_API_KEY': 'test-only', 'UPSTASH_REDIS_REST_URL': 'https://example.invalid',
             'UPSTASH_REDIS_REST_TOKEN': 'test-only', 'RATE_LIMIT_SALT': 'test-salt',
         })
         self.environment.start()
@@ -60,9 +60,13 @@ class UploadTests(unittest.TestCase):
         chat.assert_not_called()
 
     def test_missing_configuration_keeps_examples_only(self):
-        with patch.dict(os.environ, {'OPENAI_API_KEY': ''}):
+        with patch.dict(os.environ, {'MISTRAL_API_KEY': ''}):
             self.assertFalse(self.client.get('/health').json['uploads_enabled'])
             self.assertEqual(self.upload().status_code, 503)
+
+    def test_openai_key_does_not_enable_uploads(self):
+        with patch.dict(os.environ, {'MISTRAL_API_KEY': '', 'OPENAI_API_KEY': 'test-only'}):
+            self.assertFalse(self.client.get('/health').json['uploads_enabled'])
 
     def test_oversized_file(self):
         self.assertEqual(self.upload(io.BytesIO(b'x' * (10 * 1024 * 1024 + 1))).status_code, 413)
@@ -81,7 +85,7 @@ class UploadTests(unittest.TestCase):
         self.assertEqual(not_pdf.json['code'], 'not_pdf')
         self.assertEqual(too_long.json['code'], 'too_long')
         self.assertEqual(self.upload(io.BytesIO(b'x' * (10 * 1024 * 1024 + 1))).json['code'], 'too_large')
-        with patch.dict(os.environ, {'OPENAI_API_KEY': ''}):
+        with patch.dict(os.environ, {'MISTRAL_API_KEY': ''}):
             self.assertEqual(self.upload().json['code'], 'uploads_paused')
 
     @patch('app.chat')

@@ -177,10 +177,14 @@ def _apply_point_weights(data):
     return data
 
 
+MISTRAL_BASE_URL = "https://api.mistral.ai/v1"
+DEFAULT_MODEL = "mistral-small-2603"
+
+
 def chat(pdf_path="test.pdf"):
-    api_key = os.environ["OPENAI_API_KEY"]
-    client = OpenAI(api_key=api_key, timeout=75.0, max_retries=0)
-    model = os.getenv("OPENAI_MODEL", "gpt-4o-2024-08-06")
+    api_key = os.environ["MISTRAL_API_KEY"]
+    client = OpenAI(api_key=api_key, base_url=MISTRAL_BASE_URL, timeout=120.0, max_retries=0)
+    model = os.getenv("MODEL_NAME") or DEFAULT_MODEL
 
     md_text, page_texts = extract_pages(pdf_path)
 

@@ -1,3 +1,4 @@
 .DS_Store
 .env
 OPENAI_API_KEY.txt
+MISTRAL_API_KEY.txt

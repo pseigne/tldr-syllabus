@@ -7,14 +7,40 @@ can run them without an API key.
 import re
 from datetime import datetime
 
-_MONTHS = (
-    "%B %d",
-    "%b %d",
-    "%B %d, %Y",
-    "%b %d, %Y",
-    "%m/%d",
-    "%m/%d/%Y",
+_MONTH_NUMBERS = {
+    "january": 1, "jan": 1,
+    "february": 2, "feb": 2,
+    "march": 3, "mar": 3,
+    "april": 4, "apr": 4,
+    "may": 5,
+    "june": 6, "jun": 6,
+    "july": 7, "jul": 7,
+    "august": 8, "aug": 8,
+    "september": 9, "sept": 9, "sep": 9,
+    "october": 10, "oct": 10,
+    "november": 11, "nov": 11,
+    "december": 12, "dec": 12,
+}
+_MONTH_TOKEN = (
+    r"january|february|march|april|june|july|august|september|october|november|december|"
+    r"sept|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec"
 )
+_MONTH_DATE = re.compile(
+    rf"({_MONTH_TOKEN})\.?\s+(\d{{1,2}})(?:\s*,?\s*\d{{4}})?",
+    re.I,
+)
+_NUMERIC_DATE = re.compile(r"(\d{1,2})/(\d{1,2})(?:/\d{4})?")
+_WEEKDAY_PREFIX = re.compile(
+    r"^(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday|"
+    r"mon|tues|tue|wed|thurs|thur|thu|fri|sat|sun)\b\.?[\s,]*",
+    re.I,
+)
+_ORDINAL = re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)\b", re.I)
+_RANGE_SPLIT = re.compile(
+    r"\s*(?:\u2013|\u2014|\u2212)\s*|\s+-\s+|-(?=[A-Za-z])|(?<=\d)-(?=\d)"
+)
+_WRAPPED_DATE = re.compile(r"^(?:week\s+\d+\s*)?\((.+)\)\s*$", re.I)
+_PERCENT_WORD = re.compile(r"%|percent", re.I)
 
 
 def normalize_ws(text):
@@ -36,20 +62,46 @@ def year_from_label(label):
     return int(match.group(1)) if match else None
 
 
-def parse_month_day(text, year):
-    raw = (text or "").strip()
-    if not raw or not year:
+def _date_from_parts(year, month, day):
+    try:
+        return datetime(int(year), int(month), int(day)).strftime("%Y-%m-%d")
+    except (TypeError, ValueError, OverflowError):
         return None
-    for fmt in _MONTHS:
-        try:
-            parsed = datetime.strptime(raw, fmt)
-        except ValueError:
-            continue
-        try:
-            return parsed.replace(year=int(year)).strftime("%Y-%m-%d")
-        except ValueError:
+
+
+def _parse_one_date(text, year):
+    raw = _ORDINAL.sub(r"\1", (text or "").strip()).strip(" ,;.")
+    if not raw:
+        return None
+    match = _MONTH_DATE.fullmatch(raw)
+    if match:
+        month = _MONTH_NUMBERS.get(match.group(1).lower())
+        if month is None:
             return None
+        return _date_from_parts(year, month, int(match.group(2)))
+    match = _NUMERIC_DATE.fullmatch(raw)
+    if match:
+        return _date_from_parts(year, int(match.group(1)), int(match.group(2)))
     return None
+
+
+def parse_month_day(text, year):
+    """Parse a month and day, then apply a known year. Never supply one."""
+    if not year:
+        return None
+    try:
+        year_num = int(year)
+    except (TypeError, ValueError):
+        return None
+    raw = normalize_ws(text)
+    if not raw:
+        return None
+    raw = _WEEKDAY_PREFIX.sub("", raw, count=1).strip()
+    wrapped = _WRAPPED_DATE.fullmatch(raw)
+    if wrapped:
+        raw = _WEEKDAY_PREFIX.sub("", wrapped.group(1).strip(), count=1).strip()
+    start = _RANGE_SPLIT.split(raw, maxsplit=1)[0].strip()
+    return _parse_one_date(start, year_num)
 
 
 def verify_quote(source, page_texts):
@@ -139,6 +191,73 @@ def _week_anchor(data):
     return None
 
 
+def _number_in_text(text, number):
+    try:
+        value = float(number)
+    except (TypeError, ValueError):
+        return False
+    if value != value or abs(value) == float("inf"):
+        return False
+    if abs(value - round(value)) < 1e-9:
+        body = str(int(round(value)))
+    else:
+        body = format(value, "f").rstrip("0").rstrip(".")
+    return re.search(rf"(?<![\d.]){re.escape(body)}(?:\.0+)?%?(?![\d.])", normalize_ws(str(text))) is not None
+
+
+def _verified_quote(source):
+    if not isinstance(source, dict) or source.get("confidence") != "stated":
+        return ""
+    quote = source.get("source_quote")
+    return quote if isinstance(quote, str) else ""
+
+
+def _grade_scale_supported(cutoffs):
+    """Keep a scale only when a verified quote contains one of its numbers."""
+    numbers = []
+    for row in cutoffs:
+        if not isinstance(row, dict):
+            continue
+        for key in ("min_percent", "max_percent"):
+            value = row.get(key)
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                numbers.append(value)
+    if not numbers:
+        return False
+    for row in cutoffs:
+        if not isinstance(row, dict):
+            continue
+        quote = _verified_quote(row.get("source"))
+        if quote and any(_number_in_text(quote, number) for number in numbers):
+            return True
+    return False
+
+
+def _without_unsupported_lone_full_weight(items):
+    """Drop a lone 100% category unless a verified quote states that percent."""
+    if len(items) != 1 or not isinstance(items[0], dict):
+        return items
+    weight = items[0].get("weight_percentage")
+    if not isinstance(weight, (int, float)) or isinstance(weight, bool):
+        return items
+    if abs(float(weight) - 100) > 0.01:
+        return items
+    quote = _verified_quote(items[0].get("source"))
+    if quote and _number_in_text(quote, 100) and _PERCENT_WORD.search(quote):
+        return items
+    return []
+
+
+def _weight_summary(items):
+    stated = []
+    for item in items:
+        if isinstance(item, dict) and item.get("weight_percentage") is not None:
+            stated.append(float(item["weight_percentage"]))
+    total = round(sum(stated), 2) if stated else None
+    ok = total is not None and abs(total - 100) <= 0.5
+    return total, ok
+
+
 def _looks_like_syllabus(data):
     return any(key in data for key in (
         "grade_makeup",
@@ -162,7 +281,6 @@ def finalize(data, page_texts=None):
     data = dict(data)
     warnings = list(data.get("warnings") or [])
     items = [dict(item) if isinstance(item, dict) else item for item in (data.get("grade_makeup") or [])]
-    stated_weights = []
     all_points_null = True
     for item in items:
         if not isinstance(item, dict):
@@ -179,13 +297,13 @@ def finalize(data, page_texts=None):
                 item["weight_stated"] = True
             else:
                 item["weight_stated"] = bool(item.get("weight_stated"))
-            stated_weights.append(float(weight))
         if item.get("total_points") is not None:
             all_points_null = False
         item["source"] = verify_quote(item.get("source"), page_texts)
+    if page_texts:
+        items = _without_unsupported_lone_full_weight(items)
     data["grade_makeup"] = items
-    data["weights_total"] = round(sum(stated_weights), 2) if stated_weights else None
-    data["weights_ok"] = data["weights_total"] is not None and abs(data["weights_total"] - 100) <= 0.5
+    data["weights_total"], data["weights_ok"] = _weight_summary(items)
 
     if data.get("grading_scheme") == "cumulative_points" and items and all_points_null:
         data["grading_scheme"] = "weighted"
@@ -230,6 +348,8 @@ def finalize(data, page_texts=None):
         if key in data or rows:
             cleaned[key] = rows
     data.update(cleaned)
+    if page_texts and data.get("grade_cutoffs") and not _grade_scale_supported(data["grade_cutoffs"]):
+        data["grade_cutoffs"] = []
 
     for key in ("course_description_source", "expected_hours_source", "term_start_source", "term_end_source"):
         if data.get(key) is not None:
