@@ -41,7 +41,8 @@ class ParseMonthDayTests(unittest.TestCase):
     def test_numeric_dates(self):
         self.assertEqual(parse_month_day("9/29", 2026), "2026-09-29")
         self.assertEqual(parse_month_day("09/29", 2026), "2026-09-29")
-        self.assertEqual(parse_month_day("9/29/2024", 2026), "2026-09-29")
+        self.assertEqual(parse_month_day("9/29/2027", 2026), "2027-09-29")
+        self.assertIsNone(parse_month_day("9/29/2024", 2026))
 
     def test_ranges_use_the_start(self):
         self.assertEqual(parse_month_day("Sept 29 \u2013 Oct 3", 2026), "2026-09-29")
@@ -145,6 +146,78 @@ class ParseMonthDayTests(unittest.TestCase):
         })
         self.assertIsNone(no_term["important_dates"][0]["date_iso"])
         self.assertIsNone(no_term["semester_year"])
+
+    def test_written_year_beats_the_term_year_inside_one_year(self):
+        self.assertEqual(parse_month_day("January 12, 2027", 2026), "2027-01-12")
+        self.assertEqual(parse_month_day("1/12/2027", 2026), "2027-01-12")
+        self.assertEqual(parse_month_day("January 12", 2026), "2026-01-12")
+        self.assertIsNone(parse_month_day("January 12, 2029", 2026))
+        self.assertIsNone(parse_month_day("1/12/2024", 2026))
+        self.assertIsNone(parse_month_day("January 12, 2027", None))
+
+        structured = finalize({
+            "course_code": "ACCT 5340",
+            "term_label": "Fall 2026",
+            "important_dates": [{
+                "event": "Paper",
+                "date_iso": "2026-01-12",
+                "year_stated": False,
+                "date_text": "January 12, 2027",
+            }],
+        })
+        self.assertEqual(structured["important_dates"][0]["date_iso"], "2027-01-12")
+        self.assertTrue(structured["important_dates"][0]["year_stated"])
+
+        fallback = finalize({
+            "course_code": "ACCT 5340",
+            "term_label": "Fall 2026",
+            "important_dates": [{
+                "event": "Paper",
+                "date_iso": None,
+                "year_stated": False,
+                "date_text": "1/12/2027",
+            }],
+        })
+        self.assertEqual(fallback["important_dates"][0]["date_iso"], "2027-01-12")
+        self.assertTrue(fallback["important_dates"][0]["year_stated"])
+
+        unwritten = finalize({
+            "course_code": "ACCT 5340",
+            "term_label": "Fall 2026",
+            "important_dates": [{
+                "event": "Midterm",
+                "date_iso": "2026-03-12",
+                "year_stated": False,
+                "date_text": "March 12",
+            }],
+        })
+        self.assertEqual(unwritten["important_dates"][0]["date_iso"], "2026-03-12")
+        self.assertFalse(unwritten["important_dates"][0]["year_stated"])
+
+        rejected = finalize({
+            "course_code": "ACCT 5340",
+            "term_label": "Fall 2026",
+            "important_dates": [{
+                "event": "Paper",
+                "date_iso": "2026-01-12",
+                "year_stated": True,
+                "date_text": "January 12, 2029",
+            }],
+        })
+        self.assertIsNone(rejected["important_dates"][0]["date_iso"])
+        self.assertFalse(rejected["important_dates"][0]["year_stated"])
+
+        stated_far = finalize({
+            "course_code": "ACCT 5340",
+            "term_label": "Fall 2026",
+            "important_dates": [{
+                "event": "Paper",
+                "date_iso": "2029-01-12",
+                "year_stated": True,
+                "date_text": "January 12",
+            }],
+        })
+        self.assertIsNone(stated_far["important_dates"][0]["date_iso"])
 
 
 def _cutoff(letter, minimum, quote, page=1):

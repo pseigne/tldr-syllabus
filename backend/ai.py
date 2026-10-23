@@ -1,5 +1,6 @@
 import json
 import os
+import re
 from typing import List, Literal, Optional
 
 import pymupdf
@@ -163,18 +164,84 @@ def extract_pages(pdf_path):
     return "\n\n".join(parts), texts
 
 
+def _category_stems(name):
+    words = []
+    numbers = []
+    for token in re.findall(r"[a-z0-9]+", str(name or "").lower()):
+        if token.isdigit():
+            numbers.append(token)
+        elif len(token) > 2:
+            words.append(token)
+    return words, numbers
+
+
+def _looks_like_subitem(parent_name, child_name):
+    """A numbered row whose words are the plural category, such as Project 1 under Projects."""
+    parent_words, _parent_numbers = _category_stems(parent_name)
+    child_words, child_numbers = _category_stems(child_name)
+    child_has_index = bool(child_numbers) or bool(re.search(r"\d\s*[-–—]\s*\d", str(child_name or "")))
+    if not child_has_index or not parent_words or not child_words:
+        return False
+    parent_raw = set(parent_words)
+    child_stems = {word[:-1] if word.endswith("s") and len(word) > 3 else word for word in child_words}
+    parent_stems = {word[:-1] if word.endswith("s") and len(word) > 3 else word for word in parent_words}
+    if not child_stems or not child_stems.issubset(parent_stems):
+        return False
+    return any((stem + "s") in parent_raw or (stem + "es") in parent_raw for stem in child_stems)
+
+
+def _duplicate_subitem_indexes(items):
+    """Indexes of sub-item rows whose points add up exactly to a parent row."""
+    excluded = set()
+    for index, parent in enumerate(items):
+        if not isinstance(parent, dict) or parent.get("total_points") in (None, 0, 0.0):
+            continue
+        children = []
+        for child_index, child in enumerate(items):
+            if child_index == index or not isinstance(child, dict) or child.get("total_points") is None:
+                continue
+            if _looks_like_subitem(parent.get("assignment_category"), child.get("assignment_category")):
+                children.append(child_index)
+        if not children:
+            continue
+        child_total = sum(items[child_index]["total_points"] for child_index in children)
+        if child_total == parent["total_points"]:
+            excluded.update(children)
+    return excluded
+
+
 def _apply_point_weights(data):
     if data.get("grading_scheme") != "cumulative_points":
         return data
     items = data.get("grade_makeup") or []
-    total = sum(item.get("total_points") or 0 for item in items if isinstance(item, dict) and item.get("total_points") is not None)
+    excluded = _duplicate_subitem_indexes(items)
+    total = 0
+    for index, item in enumerate(items):
+        if index in excluded or not isinstance(item, dict) or item.get("total_points") is None:
+            continue
+        total += item["total_points"]
     if total <= 0:
         return data
-    for item in items:
-        if isinstance(item, dict) and item.get("total_points") is not None:
-            item["weight_percentage"] = (item["total_points"] / total) * 100
+    for index, item in enumerate(items):
+        if not isinstance(item, dict) or item.get("total_points") is None:
+            continue
+        if index in excluded:
+            item["weight_percentage"] = None
             item["weight_stated"] = False
+            continue
+        item["weight_percentage"] = (item["total_points"] / total) * 100
+        item["weight_stated"] = False
     return data
+
+
+def _extraction_temperature():
+    raw = os.getenv("MODEL_TEMPERATURE")
+    if raw is None or not str(raw).strip():
+        return 0
+    try:
+        return float(raw)
+    except ValueError:
+        return 0
 
 
 MISTRAL_BASE_URL = "https://api.mistral.ai/v1"
@@ -204,6 +271,7 @@ def chat(pdf_path="test.pdf"):
 
     completion = client.beta.chat.completions.parse(
         model=model,
+        temperature=_extraction_temperature(),
         messages=[
             {
                 "role": "system",

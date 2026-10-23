@@ -25,11 +25,13 @@ _MONTH_TOKEN = (
     r"january|february|march|april|june|july|august|september|october|november|december|"
     r"sept|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec"
 )
+_YEAR = r"((?:19|20)\d{2})"
 _MONTH_DATE = re.compile(
-    rf"({_MONTH_TOKEN})\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?(?:\s*/\s*\d{{1,2}}(?:st|nd|rd|th)?)?",
+    rf"({_MONTH_TOKEN})\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?"
+    rf"(?:\s*/\s*\d{{1,2}}(?:st|nd|rd|th)?)?(?:\s*,?\s*{_YEAR}\b)?",
     re.I,
 )
-_NUMERIC_DATE = re.compile(r"(\d{1,2})/(\d{1,2})(?:/\d{4})?", re.I)
+_NUMERIC_DATE = re.compile(rf"(\d{{1,2}})/(\d{{1,2}})(?:/{_YEAR})?", re.I)
 _WEEKDAY_PREFIX = re.compile(
     r"^(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday|"
     r"mon|tues|tue|wed|thurs|thur|thu|fri|sat|sun)\b\.?[\s,]*",
@@ -78,9 +80,20 @@ def _strip_date_preface(raw):
     return raw
 
 
-def _parse_one_date(text, year):
-    """Read a date at the start of text. Trailing times and words are ignored."""
-    raw = (text or "").strip().strip(" ,;.")
+def _prepare_date_text(text):
+    raw = normalize_ws(text)
+    if not raw:
+        return ""
+    raw = _strip_date_preface(raw)
+    wrapped = _WRAPPED_DATE.fullmatch(raw)
+    if wrapped:
+        raw = _strip_date_preface(wrapped.group(1).strip())
+    return _RANGE_SPLIT.split(raw, maxsplit=1)[0].strip()
+
+
+def _date_parts(text):
+    """Month, day, and a 4-digit year when one is written on the date."""
+    raw = _prepare_date_text(text).strip(" ,;.")
     if not raw:
         return None
     match = _MONTH_DATE.match(raw)
@@ -88,30 +101,41 @@ def _parse_one_date(text, year):
         month = _MONTH_NUMBERS.get(match.group(1).lower())
         if month is None:
             return None
-        return _date_from_parts(year, month, int(match.group(2)))
+        explicit = int(match.group(3)) if match.group(3) else None
+        return month, int(match.group(2)), explicit
     match = _NUMERIC_DATE.match(raw)
     if match:
-        return _date_from_parts(year, int(match.group(1)), int(match.group(2)))
+        explicit = int(match.group(3)) if match.group(3) else None
+        return int(match.group(1)), int(match.group(2)), explicit
     return None
 
 
-def parse_month_day(text, year):
-    """Parse a month and day, then apply a known year. Never supply one."""
-    if not year:
-        return None
+def _choose_year(explicit, term_year):
+    """Use a written year inside term year ± 1. With no written year, use the term year."""
     try:
-        year_num = int(year)
+        term = int(term_year)
     except (TypeError, ValueError):
         return None
-    raw = normalize_ws(text)
-    if not raw:
+    if explicit is None:
+        return term
+    written = int(explicit)
+    if abs(written - term) > 1:
         return None
-    raw = _strip_date_preface(raw)
-    wrapped = _WRAPPED_DATE.fullmatch(raw)
-    if wrapped:
-        raw = _strip_date_preface(wrapped.group(1).strip())
-    start = _RANGE_SPLIT.split(raw, maxsplit=1)[0].strip()
-    return _parse_one_date(start, year_num)
+    return written
+
+
+def parse_month_day(text, year):
+    """Parse a month and day. A written year wins; otherwise use the term year."""
+    if not year:
+        return None
+    parts = _date_parts(text)
+    if not parts:
+        return None
+    month, day, explicit = parts
+    chosen = _choose_year(explicit, year)
+    if chosen is None:
+        return None
+    return _date_from_parts(chosen, month, day)
 
 
 def verify_quote(source, page_texts):
@@ -150,17 +174,41 @@ def _topic_week(topic):
     return int(match.group(1)) if match else None
 
 
+def _with_year(iso, year):
+    try:
+        return datetime.strptime(iso, "%Y-%m-%d").replace(year=int(year)).strftime("%Y-%m-%d")
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
 def _clean_date(item, term_year):
     stated = bool(item.get("year_stated"))
     parsed = parse_iso(item.get("date_iso"))
+    parts = _date_parts(item.get("date_text"))
+    explicit = parts[2] if parts else None
+    if explicit is not None:
+        chosen = _choose_year(explicit, term_year)
+        if chosen is None:
+            item["date_iso"] = None
+            item["year_stated"] = False
+            return
+        filled = _with_year(parsed, chosen) if parsed else None
+        if not filled:
+            filled = _date_from_parts(chosen, parts[0], parts[1])
+        item["date_iso"] = filled
+        item["year_stated"] = bool(filled)
+        return
     if parsed and stated:
+        if term_year and abs(int(parsed[:4]) - int(term_year)) > 1:
+            item["date_iso"] = None
+            item["year_stated"] = False
+            return
         item["date_iso"] = parsed
         item["year_stated"] = True
         return
     if parsed and not stated:
         if term_year:
-            filled = datetime.strptime(parsed, "%Y-%m-%d").replace(year=int(term_year))
-            item["date_iso"] = filled.strftime("%Y-%m-%d")
+            item["date_iso"] = _with_year(parsed, term_year)
         else:
             item["date_iso"] = None
         item["year_stated"] = False
