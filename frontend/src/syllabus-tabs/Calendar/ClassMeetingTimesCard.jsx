@@ -40,7 +40,8 @@ function toRruleUntil(date) {
 
 function getTermStartDate(season, year) {
     const normalizedSeason = season?.toLowerCase();
-    const numericYear = Number(year) || new Date().getFullYear();
+    const numericYear = Number(year);
+    if (!Number.isInteger(numericYear) || numericYear < 1900) return null;
 
     if (normalizedSeason === "fall") {
         return new Date(numericYear, 8, 1);
@@ -57,7 +58,7 @@ function getFirstMeetingDate(dayOfWeek, season, year) {
     const date = getTermStartDate(season, year);
     const targetDay = DAY_INDEXES[dayOfWeek];
 
-    if (targetDay === undefined) {
+    if (!date || targetDay === undefined) {
         return null;
     }
 
@@ -79,6 +80,7 @@ function getTermEndDate(importantDates, season, year) {
     }
 
     const fallbackEnd = getTermStartDate(season, year);
+    if (!fallbackEnd) return null;
     fallbackEnd.setDate(fallbackEnd.getDate() + 112);
     return fallbackEnd;
 }
@@ -114,7 +116,7 @@ export function ClassMeetingTimesCard(props) {
                                     props.semesterYear
                                 );
                                 const recurrenceDay = RRULE_DAYS[session.day_of_week];
-                                const canAddToCalendar = firstMeetingDate && recurrenceDay;
+                                const canAddToCalendar = firstMeetingDate && termEndDate && recurrenceDay;
 
                                 return (
                                     <tr key={`${session.type}-${session.day_of_week}-${index}`}>

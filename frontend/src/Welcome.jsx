@@ -31,7 +31,7 @@ export default function Welcome() {
     };
 
     return (
-        <div className="d-flex h-100 align-items-center justify-content-center text-center">
+        <main className="d-flex h-100 align-items-center justify-content-center text-center">
             <div style={{ maxWidth: '720px' }}>
                 <h1>Welcome to The AI Syllabus Analyzer.</h1>
                 <p className="lead mb-4">Press upload to add your own or try these demos</p>
@@ -47,6 +47,6 @@ export default function Welcome() {
                 onHide={() => setShowModal(false)}
                 onSyllabusAdded={handleSyllabusAdded}
             />
-        </div>
+        </main>
     );
 }

@@ -61,9 +61,10 @@ export default function UploadSyllabusModal({ show, onHide, onSyllabusAdded }) {
             onHide={isUploading ? undefined : onHide}
             backdrop={isUploading ? 'static' : true}
             keyboard={!isUploading}
+            aria-labelledby="upload-syllabus-title"
         >
             <Modal.Header closeButton>
-                <Modal.Title>Upload Syllabus</Modal.Title>
+                <Modal.Title id="upload-syllabus-title">Upload Syllabus</Modal.Title>
             </Modal.Header>
 
             <Modal.Body>

@@ -1,9 +1,9 @@
 import React from 'react';
 import { Card, Table } from 'react-bootstrap';
 
-function formatDate(dateIso) {
+function formatDate(dateIso, dateText) {
     if (!dateIso) {
-        return 'N/A';
+        return dateText || 'Date not stated';
     }
 
     const parsed = new Date(`${dateIso}T00:00:00`);
@@ -39,7 +39,7 @@ export function ImportantDatesOverviewCard({ importantDates }) {
                         <tbody>
                             {dates.map((item, index) => (
                                 <tr key={`${item.event}-${item.date_iso}-${index}`}>
-                                    <td>{formatDate(item.date_iso)}</td>
+                                    <td>{formatDate(item.date_iso, item.date_text)}</td>
                                     <td>{item.event ?? 'N/A'}</td>
                                     <td>{item.is_deadline ? 'Deadline' : 'Date'}</td>
                                 </tr>

@@ -5,9 +5,11 @@ import AddToCalendar from "../../functions/addToCalendarButton";
 export function ImportantDatesCard(props) {
     const importantDates = props.importantDates ?? [];
 
-    const formatDate = (dateIso) => {
+    const formatDate = (dateIso, dateText) => {
+        if (!dateIso) return dateText || "Date not stated";
         // Appending T00:00:00 forces it to local time as we discussed!
         const date = new Date(dateIso + 'T00:00:00');
+        if (Number.isNaN(date.getTime())) return dateText || 'Date not stated';
         return date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
     };
 
@@ -31,14 +33,14 @@ export function ImportantDatesCard(props) {
                             {importantDates.map((item, index) => (
                                 <tr key={`${item.event}-${index}`}>
                                     <td className="fw-medium">{item.event}</td>
-                                    <td>{formatDate(item.date_iso)}</td>
+                                    <td>{formatDate(item.date_iso, item.date_text)}</td>
                                     <td className="text-end">
-                                        <AddToCalendar
+                                        {item.date_iso ? <AddToCalendar
                                             event={item.event}
                                             date={item.date_iso}
                                             variant="primary" 
                                             buttonText="Add" 
-                                        />
+                                        /> : <span className="text-muted">Date not stated</span>}
                                     </td>
                                 </tr>
                             ))}

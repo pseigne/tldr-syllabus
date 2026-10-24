@@ -1,3 +1,5 @@
+import { UNREACHABLE, isNetworkFailure, uploadErrorMessage } from './uploadErrors.js';
+
 const API_BASE = (import.meta.env.VITE_SYLLABUS_API_URL || 'https://api.pierceseigne.com').replace(/\/$/, '');
 
 export async function uploadSyllabus(input, onStatus = () => {}) {
@@ -5,6 +7,7 @@ export async function uploadSyllabus(input, onStatus = () => {}) {
     if (!file) throw new Error('Choose a PDF first.');
     if (!file.name.toLowerCase().endsWith('.pdf')) throw new Error('Choose a PDF file.');
     if (file.size > 10 * 1024 * 1024) throw new Error('The PDF must be 10 MB or smaller.');
+    if (navigator.onLine === false) throw new Error(UNREACHABLE);
     onStatus('Starting the analyzer. This can take about a minute after inactivity.');
     const deadline = Date.now() + 100_000;
     let ready = false;
@@ -25,10 +28,16 @@ export async function uploadSyllabus(input, onStatus = () => {}) {
     onStatus('Reading and organizing your syllabus...');
     const formData = new FormData();
     formData.append('file', file);
-    const response = await fetch(`${API_BASE}/upload`, {
-        method: 'POST', body: formData, signal: AbortSignal.timeout(210_000),
-    });
+    let response;
+    try {
+        response = await fetch(`${API_BASE}/upload`, {
+            method: 'POST', body: formData, signal: AbortSignal.timeout(210_000),
+        });
+    } catch (error) {
+        if (isNetworkFailure(error)) throw new Error(UNREACHABLE);
+        throw error;
+    }
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || 'The analyzer is unavailable. Try a demo syllabus instead.');
+    if (!response.ok) throw new Error(uploadErrorMessage(response.status, data));
     return data;
 }

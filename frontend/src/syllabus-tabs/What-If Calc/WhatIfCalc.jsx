@@ -3,60 +3,8 @@ import { Alert, Card, Form, Table } from "react-bootstrap";
 import { useCurrentSyllabus } from "../../context/AllSyllabiContext";
 import progressBar from "../Components/reusable/ProgressBar";
 import EstimatedLetterGrade from "./EstimatedLetterGrade";
+import { getNumber, getAssignmentRows, getLetterGrade, getDefaultScores } from "./calculations.js";
 
-function getNumber(value) {
-    const parsed = Number(value);
-    return Number.isNaN(parsed) ? null : parsed;
-}
-
-function getAssignmentRows(gradeMakeup) {
-    const items = Array.isArray(gradeMakeup) ? gradeMakeup : [];
-
-    const hasExplicitWeights = items.some((item) => {
-        return getNumber(item?.weight_percentage) !== null;
-    });
-
-    const totalPoints = items.reduce((sum, item) => {
-        const points = getNumber(item?.total_points);
-        return sum + (points ?? 0);
-    }, 0);
-
-    return items.map((item, index) => {
-        let weight = 0;
-
-        if (hasExplicitWeights) {
-            weight = getNumber(item?.weight_percentage) ?? 0;
-        } else if (totalPoints > 0) {
-            const points = getNumber(item?.total_points) ?? 0;
-            weight = (points / totalPoints) * 100;
-        }
-
-        return {
-            id: `${item.assignment_category ?? "assignment"}-${index}`,
-            title: item.assignment_category ?? "Assignment",
-            count: item.count,
-            dropLowest: item.drop_lowest,
-            weight
-        };
-    });
-}
-
-function getLetterGrade(percent, gradeCutoffs) {
-    if (!Array.isArray(gradeCutoffs)) {
-        return null;
-    }
-
-    return gradeCutoffs.find((cutoff) => {
-        const min = getNumber(cutoff.min_percent);
-        const max = getNumber(cutoff.max_percent);
-
-        if (min === null || max === null) {
-            return false;
-        }
-
-        return percent >= min && percent <= max;
-    })?.letter_grade ?? null;
-}
 
 function formatPercent(value) {
     return `${value.toFixed(1)}%`;
@@ -92,13 +40,6 @@ function getTargetGradeOptions(gradeCutoffs) {
         .sort((a, b) => b.minPercent - a.minPercent);
 }
 
-function getDefaultScores(assignmentRows) {
-    return assignmentRows.reduce((defaults, _row, index) => {
-        defaults[index] = "100";
-        return defaults;
-    }, {});
-}
-
 export default function WhatIfCalculator() {
     const currentSyllabus = useCurrentSyllabus();
     const [scores, setScores] = useState({});
@@ -123,6 +64,8 @@ export default function WhatIfCalculator() {
     if (!currentSyllabus) {
         return <h1>No syllabus available</h1>;
     }
+
+    const hasIncompleteScores = assignmentRows.some((row, index) => row.weight > 0 && !isNaInput(scores[index]) && getNumber(scores[index]) === null);
 
     const totalWeight = assignmentRows.reduce((sum, row) => {
         return sum + row.weight;
@@ -149,7 +92,7 @@ export default function WhatIfCalculator() {
         return sum + assignmentRows[index].weight;
     }, 0);
 
-    const whatIfGrade = totalWeight > 0
+    const whatIfGrade = !hasIncompleteScores && totalWeight > 0
         ? assignmentRows.reduce((sum, row, index) => {
             if (isNaInput(scores[index])) {
                 return sum;
@@ -165,7 +108,7 @@ export default function WhatIfCalculator() {
         : null;
 
     const desiredCutoff = targetGradeOptions.find((option) => option.label === desiredGrade) ?? null;
-    const neededScoreForNa = desiredCutoff && remainingWeight > 0
+    const neededScoreForNa = !hasIncompleteScores && desiredCutoff && remainingWeight > 0
         ? ((desiredCutoff.minPercent * totalWeight) - knownContribution) / remainingWeight
         : null;
     const hasNaInputs = naIndexes.length > 0;
@@ -219,6 +162,8 @@ export default function WhatIfCalculator() {
                     </p>
                 </Card.Body>
             </Card>
+
+            {hasIncompleteScores && <Alert variant="info">Enter a score or NA for each graded category to see a calculation.</Alert>}
 
             {assignmentRows.length === 0 ? (
                 <Alert variant="warning">

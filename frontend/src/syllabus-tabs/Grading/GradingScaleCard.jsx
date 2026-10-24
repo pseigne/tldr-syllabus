@@ -61,7 +61,9 @@ export function GradingScaleCard({ gradeCutoffs }) {
 
                                     {/* Percentage Range */}
                                     <td className={`px-3 py-2 align-middle fw-semibold text-dark ${isLastRow ? 'border-bottom-0' : ''}`}>
-                                        {formatPercent(cutoff.min_percent)} - {formatMaxPercent(cutoff.max_percent, cutoff.letter_grade)}
+                                        {cutoff.max_percent == null
+                                            ? `${formatPercent(cutoff.min_percent)} and above`
+                                            : `${formatPercent(cutoff.min_percent)} - ${formatMaxPercent(cutoff.max_percent, cutoff.letter_grade)}`}
                                     </td>
                                 </tr>
                             );
